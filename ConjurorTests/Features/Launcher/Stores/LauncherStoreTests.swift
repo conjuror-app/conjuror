@@ -72,64 +72,42 @@ struct LauncherStoreTests {
     #expect(fileSearcher.queries == ["no"])
   }
 
-  @Test("Disabled files module is skipped by prefixes and mode cycling")
-  func testDisabledFilesModuleIsSkipped() {
-    let settingsStore = SettingsStore(userDefaults: makeTestUserDefaults())
-    settingsStore.setFilesModuleEnabled(false)
-    let store = makeStore(settingsStore: settingsStore)
+  @Test(
+    "A turned-off mode is skipped by its prefix, Tab, and activation",
+    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .files, .systemCommands]
+  )
+  func testDisabledModeIsSkipped(mode: LauncherMode) {
+    let settings = settingsWithEveryMode()
+    setMode(mode, enabled: false, in: settings)
+    let store = makeStore(settingsStore: settings)
+    let query = "\(prefix(for: mode))text"
 
-    store.updateQuery("/notes")
+    store.updateQuery(query)
     #expect(store.mode == .applications)
-    #expect(store.query == "/notes")
-
-    store.updateQuery(":")
-    #expect(store.mode == .emoji)
-    store.cycleMode()
-    #expect(store.mode == .running)
-
-    store.prepareForActivation(mode: .files)
-    #expect(store.mode == .applications)
-  }
-
-  @Test("Disabled emoji and Shortcuts modes are skipped by prefixes and mode cycling")
-  func testDisabledEmojiAndShortcutsModesAreSkipped() {
-    let settingsStore = SettingsStore(userDefaults: makeTestUserDefaults())
-    settingsStore.setEmojiModeEnabled(false)
-    settingsStore.setShortcutsModeEnabled(false)
-    settingsStore.setFilesModuleEnabled(false)
-    let store = makeStore(settingsStore: settingsStore)
-
-    store.updateQuery(":smile")
-    #expect(store.mode == .applications)
-    #expect(store.query == ":smile")
-
-    store.updateQuery(">resize")
-    #expect(store.mode == .applications)
-    #expect(store.query == ">resize")
+    #expect(store.query == query)
 
     store.updateQuery("")
-    store.cycleMode()
-    #expect(store.mode == .running)
+    for _ in 0..<7 {
+      store.cycleMode()
+      #expect(store.mode != mode)
+    }
 
-    store.prepareForActivation(mode: .emoji)
-    #expect(store.mode == .applications)
-    store.prepareForActivation(mode: .shortcuts)
+    store.prepareForActivation(mode: mode)
     #expect(store.mode == .applications)
   }
 
-  @Test("Turning emoji or Shortcuts mode off leaves that mode")
-  func testDisablingLeavesEmojiAndShortcutsModes() {
-    let settingsStore = SettingsStore(userDefaults: makeTestUserDefaults())
-    let store = makeStore(settingsStore: settingsStore)
+  @Test(
+    "Turning an open mode off returns to applications",
+    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .systemCommands]
+  )
+  func testDisablingOpenModeLeavesIt(mode: LauncherMode) {
+    let settings = settingsWithEveryMode()
+    let store = makeStore(settingsStore: settings)
+    store.updateQuery(prefix(for: mode))
+    #expect(store.mode == mode)
 
-    store.updateQuery(":")
-    #expect(store.mode == .emoji)
-    settingsStore.setEmojiModeEnabled(false)
-    #expect(store.mode == .applications)
+    setMode(mode, enabled: false, in: settings)
 
-    store.updateQuery(">")
-    #expect(store.mode == .shortcuts)
-    settingsStore.setShortcutsModeEnabled(false)
     #expect(store.mode == .applications)
   }
 
@@ -310,6 +288,30 @@ struct LauncherStoreTests {
     #expect(didRequestHide)
     #expect(store.query == "")
     #expect(store.calculatorResult == nil)
+  }
+
+  private func settingsWithEveryMode() -> SettingsStore {
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    settings.setClipboardHistoryEnabled(true)
+
+    return settings
+  }
+
+  private func setMode(_ mode: LauncherMode, enabled: Bool, in settings: SettingsStore) {
+    switch mode {
+    case .clipboard: settings.setClipboardHistoryEnabled(enabled)
+    case .emoji: settings.setEmojiModeEnabled(enabled)
+    case .files: settings.setFilesModuleEnabled(enabled)
+    case .shortcuts: settings.setShortcutsModeEnabled(enabled)
+    case .systemCommands: settings.setShowsSystemCommands(enabled)
+    case .applications, .running: break
+    }
+  }
+
+  private func prefix(for mode: LauncherMode) -> String {
+    ["!", ":", "#", "/", ";", ">", "@"].first {
+      LauncherMode.requested(byPrefix: Character($0)) == mode
+    }!
   }
 
   func makeStore(

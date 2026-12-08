@@ -535,9 +535,18 @@
                   ],
                 }, {
                   "kind": "group",
+                  "path": "Views",
+                  "children": [
+                    { "path": "LauncherLayoutTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
+                  ],
+                }, {
+                  "kind": "group",
                   "path": "Windowing",
                   "children": [
+                    { "path": "LauncherKeyboardNavigationTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
+                    { "path": "LauncherPanelTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                     { "path": "LauncherWindowControllerTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
+                    { "path": "LauncherWindowGeometryTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                   ],
                 },
               ],

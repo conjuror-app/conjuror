@@ -4,19 +4,6 @@ import Testing
 
 @MainActor
 extension LauncherStoreTests {
-  @Test("Hash switches to clipboard history only when it's turned on")
-  func testClipboardPrefix() {
-    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
-    let store = makeStore(settingsStore: settings)
-
-    store.updateQuery("#")
-    #expect(store.mode == .applications)
-
-    settings.setClipboardHistoryEnabled(true)
-    store.updateQuery("")
-    store.updateQuery("#")
-    #expect(store.mode == .clipboard)
-  }
 
   @Test("Clipboard search matches every word and keeps the newest first")
   func testClipboardSearch() {
@@ -129,18 +116,6 @@ extension LauncherStoreTests {
 
     #expect(history.items.map(\.text) == ["first", "third"])
     #expect(store.selectedResultID == .clipboardItem(history.items[1].id))
-  }
-
-  @Test("Turning clipboard history off leaves its mode")
-  func testDisablingLeavesClipboardMode() {
-    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
-    settings.setClipboardHistoryEnabled(true)
-    let store = makeStore(settingsStore: settings)
-    store.updateQuery("#")
-
-    settings.setClipboardHistoryEnabled(false)
-
-    #expect(store.mode == .applications)
   }
 
   private func makeClipboardStore(

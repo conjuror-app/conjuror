@@ -145,32 +145,6 @@ extension LauncherStoreTests {
     #expect(store.filteredSystemCommands.first == .toggleDarkMode)
   }
 
-  @Test("Disabled system commands are skipped by the prefix and Tab")
-  func testDisabledSystemCommandsMode() {
-    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
-    settings.setShowsSystemCommands(false)
-    let store = makeStore(settingsStore: settings)
-
-    store.updateQuery("!sleep")
-    #expect(store.mode == .applications)
-    #expect(store.query == "!sleep")
-
-    store.prepareForActivation(mode: .running)
-    store.cycleMode()
-    #expect(store.mode == .applications)
-  }
-
-  @Test("Turning system commands off leaves the commands mode")
-  func testDisablingSystemCommandsLeavesMode() {
-    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
-    let store = makeStore(settingsStore: settings)
-    store.updateQuery("!")
-
-    settings.setShowsSystemCommands(false)
-
-    #expect(store.mode == .applications)
-  }
-
   @Test("Failed commands show an error in their mode without recording history")
   func testFailedSystemCommand() async {
     let history = RecencyStore.applicationLaunches(userDefaults: makeTestUserDefaults())
