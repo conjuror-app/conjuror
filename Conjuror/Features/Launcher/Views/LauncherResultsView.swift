@@ -43,7 +43,7 @@ struct LauncherResultsView: View {
   }
 
   private var applicationList: some View {
-    resultsScrollView(selectedID: store.selectedResultID) {
+    resultsScrollView {
       if let match = store.keywordQuicklinkMatch {
         if layout.isCommandBar {
           sectionHeader("Quicklink")
@@ -108,7 +108,7 @@ struct LauncherResultsView: View {
     if store.filteredSystemCommands.isEmpty {
       emptyState(systemImage: "magnifyingglass", message: "No matches")
     } else {
-      resultsScrollView(selectedID: store.selectedResultID) {
+      resultsScrollView {
         if layout.isCommandBar {
           sectionHeader("System Commands", detail: "\(store.filteredSystemCommands.count)")
         }
@@ -128,7 +128,7 @@ struct LauncherResultsView: View {
       )
     } else if layout.isCommandBar {
       HStack(spacing: 0) {
-        resultsScrollView(selectedID: store.selectedResultID) {
+        resultsScrollView {
           sectionHeader("Recent Copies", detail: "\(store.filteredClipboardItems.count)")
           ForEach(store.filteredClipboardItems) { item in
             ClipboardResultRow(
@@ -150,7 +150,7 @@ struct LauncherResultsView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     } else {
-      resultsScrollView(selectedID: store.selectedResultID) {
+      resultsScrollView {
         ForEach(store.filteredClipboardItems) { item in
           ClipboardResultRow(
             item: item,
@@ -171,7 +171,7 @@ struct LauncherResultsView: View {
     if store.displayedEmoji.isEmpty {
       emptyState(systemImage: "magnifyingglass", message: "No matches")
     } else {
-      resultsScrollView(selectedID: store.selectedResultID) {
+      resultsScrollView {
         if store.query.isEmpty, !store.recentEmoji.isEmpty {
           Text("Recently Used")
             .font(.caption)
@@ -215,7 +215,7 @@ struct LauncherResultsView: View {
       )
     } else if layout.isCommandBar {
       HStack(spacing: 0) {
-        resultsScrollView(selectedID: store.selectedResultID) {
+        resultsScrollView {
           sectionHeader("Files", detail: "\(store.fileResults.count)")
           ForEach(store.fileResults) { file in
             FileResultRow(
@@ -236,7 +236,7 @@ struct LauncherResultsView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     } else {
-      resultsScrollView(selectedID: store.selectedResultID) {
+      resultsScrollView {
         ForEach(store.fileResults) { file in
           FileResultRow(
             result: file,
@@ -270,7 +270,7 @@ struct LauncherResultsView: View {
         message: store.query.isEmpty ? "No running apps" : "No matches"
       )
     } else {
-      resultsScrollView(selectedID: store.selectedResultID) {
+      resultsScrollView {
         if layout.isCommandBar {
           sectionHeader(
             "Running Applications",
@@ -303,7 +303,7 @@ struct LauncherResultsView: View {
         message: store.query.isEmpty ? "No shortcuts without input found" : "No matches"
       )
     } else {
-      resultsScrollView(selectedID: store.selectedResultID) {
+      resultsScrollView {
         if layout.isCommandBar {
           sectionHeader("Apple Shortcuts", detail: "\(store.filteredShortcuts.count)")
         }
@@ -348,7 +348,6 @@ struct LauncherResultsView: View {
   }
 
   private func resultsScrollView<Content: View>(
-    selectedID: LauncherResultID?,
     @ViewBuilder content: @escaping () -> Content
   ) -> some View {
     ScrollViewReader { proxy in
@@ -361,7 +360,7 @@ struct LauncherResultsView: View {
       }
       .scrollIndicators(.hidden)
       .onChange(of: store.selectionScrollRequest) {
-        guard let selectedID else {
+        guard let selectedID = store.selectedResultID else {
           return
         }
         proxy.scrollTo(selectedID, anchor: .center)
