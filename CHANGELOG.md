@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0 alpha (21)
+
+- Simplified internal launcher, hotkey, search, and clipboard code and reorganized the test suite.
+- Named Debug builds `Conjuror (Dev)` so development builds appear separately from release builds in System Settings privacy panes.
+
 ## 1.0 alpha (20)
 
 - Mode shortcuts can now be a tap of fn (🌐) on its own. This needs Accessibility access, and Settings warns when macOS's own "Press 🌐 key to" action is still enabled.
