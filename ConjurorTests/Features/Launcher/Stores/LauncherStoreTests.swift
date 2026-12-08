@@ -175,7 +175,6 @@ struct LauncherStoreTests {
     let rates = CurrencyRates(
       base: "USD",
       rates: ["EUR": 0.8],
-      rateDate: "2026-08-11",
       fetchedAt: Date()
     )
 
@@ -199,7 +198,6 @@ struct LauncherStoreTests {
     let updatedRates = CurrencyRates(
       base: "USD",
       rates: ["EUR": 0.9],
-      rateDate: "2026-08-12",
       fetchedAt: Date()
     )
     store.setCurrencyRates(updatedRates)

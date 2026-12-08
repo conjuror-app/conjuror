@@ -35,7 +35,6 @@ final class ClipboardHistoryStore: ObservableObject {
         id: UUID(),
         text: text,
         source: source,
-        firstCopiedAt: date,
         lastCopiedAt: date
       )
     item.lastCopiedAt = date

@@ -23,13 +23,11 @@ struct EmojiRankerTests {
     let namedMatch = Emoji(
       value: "🐕",
       name: "dog",
-      category: "Animals & Nature",
       keywords: []
     )
     let keywordMatch = Emoji(
       value: "🐶",
       name: "puppy face",
-      category: "Animals & Nature",
       keywords: ["dog"]
     )
 

@@ -3,7 +3,6 @@ import Foundation
 struct CurrencyRates: Codable, Equatable, Sendable {
   let base: String
   let rates: [String: Double]
-  let rateDate: String
   let fetchedAt: Date
 
   func rate(for code: String) -> Double? {

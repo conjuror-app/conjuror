@@ -70,14 +70,12 @@ struct CurrencyRateClient: Sendable {
     return CurrencyRates(
       base: first.base,
       rates: table,
-      rateDate: first.date,
       fetchedAt: Date()
     )
   }
 }
 
 private struct CurrencyRateRow: Decodable {
-  let date: String
   let base: String
   let quote: String
   let rate: Double
