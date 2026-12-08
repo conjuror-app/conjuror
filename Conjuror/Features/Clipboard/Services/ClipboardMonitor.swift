@@ -21,8 +21,6 @@ final class ClipboardMonitor {
     )
   }
 
-  var isRunning: Bool { timer != nil }
-
   private let pasteboard: ClipboardPasteboard
   private let policy: ClipboardCapturePolicy
   private let currentSource: @MainActor () -> ClipboardSource?
