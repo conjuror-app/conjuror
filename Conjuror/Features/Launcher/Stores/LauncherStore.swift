@@ -329,7 +329,7 @@ final class LauncherStore: ObservableObject {
   func updateQuery(_ value: String) {
     guard let prefix = value.first,
       let requestedMode = LauncherMode.requested(byPrefix: prefix),
-      isEnabled(requestedMode)
+      settingsStore.isEnabled(requestedMode)
     else {
       query = value
 
@@ -342,7 +342,7 @@ final class LauncherStore: ObservableObject {
   func cycleMode() {
     var nextMode = mode.next
 
-    while !isEnabled(nextMode) { nextMode = nextMode.next }
+    while !settingsStore.isEnabled(nextMode) { nextMode = nextMode.next }
 
     transition(to: nextMode)
   }
@@ -832,17 +832,6 @@ final class LauncherStore: ObservableObject {
     }
   }
 
-  private func isEnabled(_ mode: LauncherMode) -> Bool {
-    switch mode {
-    case .clipboard: settingsStore.isClipboardHistoryEnabled
-    case .emoji: settingsStore.isEmojiModeEnabled
-    case .files: settingsStore.isFilesModuleEnabled
-    case .shortcuts: settingsStore.isShortcutsModeEnabled
-    case .systemCommands: showsSystemCommands
-    case .applications, .running: true
-    }
-  }
-
   private func setShowsSystemCommands(_ showsCommands: Bool) {
     guard showsCommands != showsSystemCommands else { return }
 
@@ -858,7 +847,7 @@ final class LauncherStore: ObservableObject {
   }
 
   private func transition(to mode: LauncherMode, query: String? = "") {
-    let mode = isEnabled(mode) ? mode : .applications
+    let mode = settingsStore.isEnabled(mode) ? mode : .applications
     self.mode = mode
     pendingConfirmation = nil
 

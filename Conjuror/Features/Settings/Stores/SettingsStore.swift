@@ -181,6 +181,17 @@ final class SettingsStore: ObservableObject {
     }
   }
 
+  func isEnabled(_ mode: LauncherMode) -> Bool {
+    switch mode {
+    case .clipboard: isClipboardHistoryEnabled
+    case .emoji: isEmojiModeEnabled
+    case .files: isFilesModuleEnabled
+    case .shortcuts: isShortcutsModeEnabled
+    case .systemCommands: showsSystemCommands
+    case .applications, .running: true
+    }
+  }
+
   func hotKeyConfiguration(for action: HotKeyAction) -> HotKeyConfiguration? {
     hotKeyConfigurations[action]
   }
