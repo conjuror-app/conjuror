@@ -11,3 +11,15 @@ struct AppleShortcut: Codable, Identifiable, Hashable, Sendable {
     "shortcut:\(id.lowercased())"
   }
 }
+
+extension AppleShortcut: SearchIndexable {
+  var searchCandidate: SearchIndex<Self>.Candidate {
+    SearchIndex.Candidate(
+      item: self,
+      name: name,
+      secondaryText: subtitle,
+      recencyKey: persistenceKey,
+      stableKey: id
+    )
+  }
+}
