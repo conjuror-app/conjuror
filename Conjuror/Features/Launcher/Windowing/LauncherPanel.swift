@@ -17,59 +17,29 @@ final class LauncherPanel: NSPanel {
   override var canBecomeKey: Bool { true }
 
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .keyDown,
-      LauncherKeyboardNavigation.isRepeatedSubmit(
-        keyCode: event.keyCode,
-        isARepeat: event.isARepeat
-      )
-    {
-      return
-    }
+    guard event.type == .keyDown else { return super.sendEvent(event) }
 
-    if event.type == .keyDown,
-      LauncherKeyboardNavigation.cyclesMode(keyCode: event.keyCode, modifiers: event.modifierFlags)
-    {
+    let keyCode = event.keyCode
+    let modifiers = event.modifierFlags
+
+    if LauncherKeyboardNavigation.isRepeatedSubmit(keyCode: keyCode, isARepeat: event.isARepeat) {
+      return
+    } else if LauncherKeyboardNavigation.cyclesMode(keyCode: keyCode, modifiers: modifiers) {
       onCycleMode?()
-
-      return
-    }
-
-    if event.type == .keyDown,
-      LauncherKeyboardNavigation.revealsSelection(
-        keyCode: event.keyCode,
-        modifiers: event.modifierFlags
-      )
-    {
+    } else if LauncherKeyboardNavigation.revealsSelection(keyCode: keyCode, modifiers: modifiers) {
       onRevealSelection?()
-
-      return
-    }
-
-    if event.type == .keyDown,
-      LauncherKeyboardNavigation.opensWebSearch(
-        keyCode: event.keyCode,
-        modifiers: event.modifierFlags
-      )
-    {
+    } else if LauncherKeyboardNavigation.opensWebSearch(keyCode: keyCode, modifiers: modifiers) {
       onOpenWebSearch?()
-
-      return
-    }
-
-    if event.type == .keyDown,
-      let direction = LauncherKeyboardNavigation.direction(
-        forKeyCode: event.keyCode,
-        modifiers: event.modifierFlags,
-        hasMarkedText: (firstResponder as? NSTextView)?.hasMarkedText() == true,
-        allowsHorizontalNavigation: allowsHorizontalNavigation?() == true
-      )
-    {
+    } else if let direction = LauncherKeyboardNavigation.direction(
+      forKeyCode: keyCode,
+      modifiers: modifiers,
+      hasMarkedText: (firstResponder as? NSTextView)?.hasMarkedText() == true,
+      allowsHorizontalNavigation: allowsHorizontalNavigation?() == true
+    ) {
       onMoveSelection?(direction)
-
-      return
+    } else {
+      super.sendEvent(event)
     }
-
-    super.sendEvent(event)
   }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {

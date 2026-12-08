@@ -459,16 +459,8 @@ final class SettingsStore: ObservableObject {
   ) {
     let keys = Key.hotKeyKeys(for: action)
 
-    guard let configuration else {
-      userDefaults.removeObject(forKey: keys.code.name)
-      userDefaults.removeObject(forKey: keys.modifiers.name)
-      userDefaults.removeObject(forKey: keys.displayName.name)
-
-      return
-    }
-
-    userDefaults.set(Int(configuration.keyCode), for: keys.code)
-    userDefaults.set(Int(configuration.modifiers), for: keys.modifiers)
-    userDefaults.set(configuration.displayName, for: keys.displayName)
+    userDefaults.set(configuration.map { Int($0.keyCode) }, for: keys.code)
+    userDefaults.set(configuration.map { Int($0.modifiers) }, for: keys.modifiers)
+    userDefaults.set(configuration?.displayName, for: keys.displayName)
   }
 }

@@ -30,6 +30,7 @@ struct LauncherLayout {
   let appearance: LauncherAppearance
 
   var isCommandBar: Bool { appearance == .commandBar }
+  var isStandard: Bool { appearance == .standard }
   var width: CGFloat { isCommandBar ? Self.commandBarWidth : Self.width }
   var cornerRadius: CGFloat { isCommandBar ? 12 : 16 }
   var searchFieldHeight: CGFloat { isCommandBar ? 44 : Self.searchFieldHeight }
@@ -58,13 +59,7 @@ struct LauncherLayout {
     case .commandBar: 38
     }
   }
-  var resultIconSize: CGFloat {
-    switch appearance {
-    case .minimal: 22
-    case .standard: 26
-    case .commandBar: 22
-    }
-  }
+  var resultIconSize: CGFloat { isStandard ? 26 : 22 }
   var resultFontSize: CGFloat {
     switch appearance {
     case .minimal: 13
@@ -72,13 +67,7 @@ struct LauncherLayout {
     case .commandBar: 13.5
     }
   }
-  var fileIconSize: CGFloat {
-    switch appearance {
-    case .minimal: 22
-    case .standard: 30
-    case .commandBar: 22
-    }
-  }
+  var fileIconSize: CGFloat { isStandard ? 30 : 22 }
   var shortcutSymbolSize: CGFloat {
     switch appearance {
     case .minimal: 15
@@ -86,13 +75,7 @@ struct LauncherLayout {
     case .commandBar: 14
     }
   }
-  var calculatorSymbolSize: CGFloat {
-    switch appearance {
-    case .minimal: 18
-    case .standard: 22
-    case .commandBar: 18
-    }
-  }
+  var calculatorSymbolSize: CGFloat { isStandard ? 22 : 18 }
   var emojiRowHeight: CGFloat {
     switch appearance {
     case .minimal: 36
