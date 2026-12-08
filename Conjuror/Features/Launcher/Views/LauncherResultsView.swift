@@ -146,7 +146,7 @@ struct LauncherResultsView: View {
 
         Divider()
 
-        clipboardDetailPane(selectedClipboardItem)
+        clipboardDetailPane(store.selectedClipboardItem)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     } else {
@@ -232,7 +232,7 @@ struct LauncherResultsView: View {
 
         Divider()
 
-        fileDetailPane(selectedFileResult)
+        fileDetailPane(store.selectedFileResult)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     } else {
@@ -392,21 +392,6 @@ struct LauncherResultsView: View {
       Image(systemName: systemImage)
       Text(message)
     }
-  }
-
-  private var selectedClipboardItem: ClipboardItem? {
-    if case .clipboardItem(let id) = store.selectedResultID {
-      return store.filteredClipboardItems.first { $0.id == id }
-        ?? store.filteredClipboardItems.first
-    }
-    return store.filteredClipboardItems.first
-  }
-
-  private var selectedFileResult: FileSearchResult? {
-    if case .file(let id) = store.selectedResultID {
-      return store.fileResults.first { $0.id == id } ?? store.fileResults.first
-    }
-    return store.fileResults.first
   }
 
   private func sectionHeader(_ title: String, detail: String? = nil) -> some View {
