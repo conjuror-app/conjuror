@@ -4,8 +4,7 @@
 
 ## 1.0 alpha (21)
 
-- Simplified internal launcher, hotkey, search, and clipboard code and reorganized the test suite.
-- Named Debug builds `Conjuror (Dev)` so development builds appear separately from release builds in System Settings privacy panes.
+- No new features or visible changes. This release tidies up Conjuror behind the scenes to keep future updates reliable.
 
 ## 1.0 alpha (20)
 
