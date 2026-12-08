@@ -21,8 +21,10 @@ enum ClipboardHistoryRetention: String, CaseIterable, Identifiable, Sendable {
     }
   }
 
-  func cutoff(before date: Date, calendar: Calendar = .current) -> Date? {
-    switch self {
+  func cutoff(before date: Date) -> Date? {
+    let calendar = Calendar.current
+
+    return switch self {
     case .day: calendar.date(byAdding: .day, value: -1, to: date)
     case .week: calendar.date(byAdding: .day, value: -7, to: date)
     case .month: calendar.date(byAdding: .day, value: -30, to: date)

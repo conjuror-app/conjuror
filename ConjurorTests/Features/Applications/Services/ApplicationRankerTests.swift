@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import Testing
 
 @testable import Conjuror
@@ -203,8 +203,7 @@ struct ApplicationRankerTests {
     InstalledApplication(
       displayName: name,
       bundleIdentifier: id,
-      url: URL(fileURLWithPath: path ?? "/Applications/\(name).app"),
-      icon: NSImage(size: NSSize(width: 32, height: 32))
+      url: URL(fileURLWithPath: path ?? "/Applications/\(name).app")
     )
   }
 }

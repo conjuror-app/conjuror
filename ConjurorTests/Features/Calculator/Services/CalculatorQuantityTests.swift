@@ -5,10 +5,7 @@ import Testing
 @Suite("Calculator Quantity")
 struct CalculatorQuantityTests {
   private let engine = CalculatorEngine(
-    formattingOptions: CalculatorFormattingOptions(
-      localeIdentifier: "en_US_POSIX",
-      maximumSignificantDigits: 10
-    )
+    formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX")
   )
 
   @Test("Explicit conversions work across supported dimensions")

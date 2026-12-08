@@ -372,8 +372,7 @@ struct LauncherStoreTests {
     InstalledApplication(
       displayName: name,
       bundleIdentifier: id,
-      url: URL(fileURLWithPath: "/Applications/\(name).app"),
-      icon: NSImage(size: NSSize(width: 32, height: 32))
+      url: URL(fileURLWithPath: "/Applications/\(name).app")
     )
   }
 

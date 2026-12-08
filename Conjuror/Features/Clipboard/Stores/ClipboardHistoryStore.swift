@@ -13,7 +13,7 @@ final class ClipboardHistoryStore: ObservableObject {
 
   @Published private(set) var items: [ClipboardItem]
 
-  private(set) var retention = ClipboardHistoryRetention.default
+  private var retention = ClipboardHistoryRetention.default
 
   private let fileURL: URL?
   private let now: () -> Date

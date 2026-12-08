@@ -1,7 +1,7 @@
 import Foundation
 
 struct ClipboardCapturePolicy {
-  static let defaultExcludedBundleIdentifiers: Set<String> = [
+  private static let excludedBundleIdentifiers: Set<String> = [
     "com.1password.1password",
     "com.agilebits.onepassword7",
     "com.apple.keychainaccess",
@@ -22,15 +22,9 @@ struct ClipboardCapturePolicy {
   private static let textType = "public.utf8-plain-text"
   private static let fileURLType = "public.file-url"
 
-  let excludedBundleIdentifiers: Set<String>
-
-  init(excludedBundleIdentifiers: Set<String> = Self.defaultExcludedBundleIdentifiers) {
-    self.excludedBundleIdentifiers = excludedBundleIdentifiers
-  }
-
   func allowsReading(types: [String], source: ClipboardSource?) -> Bool {
     if let bundleIdentifier = source?.bundleIdentifier,
-      excludedBundleIdentifiers.contains(bundleIdentifier)
+      Self.excludedBundleIdentifiers.contains(bundleIdentifier)
     {
       return false
     }

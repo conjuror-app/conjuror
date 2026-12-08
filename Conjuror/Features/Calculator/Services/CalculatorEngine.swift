@@ -116,6 +116,7 @@ enum CalculatorInput {
 
 struct CalculatorNumberFormatter {
   private static let maximumExactInteger = 9_007_199_254_740_992.0
+  private static let maximumSignificantDigits = 10
 
   let options: CalculatorFormattingOptions
   private let locale: Locale
@@ -146,7 +147,7 @@ struct CalculatorNumberFormatter {
         String(
           format: "%.*g",
           locale: locale,
-          options.maximumSignificantDigits,
+          Self.maximumSignificantDigits,
           normalizedValue
         )
       }
