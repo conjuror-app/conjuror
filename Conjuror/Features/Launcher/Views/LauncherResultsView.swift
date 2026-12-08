@@ -130,17 +130,7 @@ struct LauncherResultsView: View {
       HStack(spacing: 0) {
         resultsScrollView {
           sectionHeader("Recent Copies", detail: "\(store.filteredClipboardItems.count)")
-          ForEach(store.filteredClipboardItems) { item in
-            ClipboardResultRow(
-              item: item,
-              layout: layout,
-              isSelected: store.selectedResultID == .clipboardItem(item.id),
-              actionTitle: store.clipboardActionTitle,
-              onHover: { store.selectOnHover(.clipboardItem(item.id)) },
-              onSelect: { store.paste(item) }
-            )
-            .id(LauncherResultID.clipboardItem(item.id))
-          }
+          clipboardRows
         }
         .frame(width: LauncherLayout.splitListWidth)
 
@@ -151,18 +141,22 @@ struct LauncherResultsView: View {
       }
     } else {
       resultsScrollView {
-        ForEach(store.filteredClipboardItems) { item in
-          ClipboardResultRow(
-            item: item,
-            layout: layout,
-            isSelected: store.selectedResultID == .clipboardItem(item.id),
-            actionTitle: store.clipboardActionTitle,
-            onHover: { store.selectOnHover(.clipboardItem(item.id)) },
-            onSelect: { store.paste(item) }
-          )
-          .id(LauncherResultID.clipboardItem(item.id))
-        }
+        clipboardRows
       }
+    }
+  }
+
+  private var clipboardRows: some View {
+    ForEach(store.filteredClipboardItems) { item in
+      ClipboardResultRow(
+        item: item,
+        layout: layout,
+        isSelected: store.selectedResultID == .clipboardItem(item.id),
+        actionTitle: store.clipboardActionTitle,
+        onHover: { store.selectOnHover(.clipboardItem(item.id)) },
+        onSelect: { store.paste(item) }
+      )
+      .id(LauncherResultID.clipboardItem(item.id))
     }
   }
 
@@ -217,16 +211,7 @@ struct LauncherResultsView: View {
       HStack(spacing: 0) {
         resultsScrollView {
           sectionHeader("Files", detail: "\(store.fileResults.count)")
-          ForEach(store.fileResults) { file in
-            FileResultRow(
-              result: file,
-              layout: layout,
-              isSelected: store.selectedResultID == .file(file.id),
-              onHover: { store.selectOnHover(.file(file.id)) },
-              onOpen: { store.open(file) }
-            )
-            .id(LauncherResultID.file(file.id))
-          }
+          fileRows
         }
         .frame(width: LauncherLayout.splitListWidth)
 
@@ -237,17 +222,21 @@ struct LauncherResultsView: View {
       }
     } else {
       resultsScrollView {
-        ForEach(store.fileResults) { file in
-          FileResultRow(
-            result: file,
-            layout: layout,
-            isSelected: store.selectedResultID == .file(file.id),
-            onHover: { store.selectOnHover(.file(file.id)) },
-            onOpen: { store.open(file) }
-          )
-          .id(LauncherResultID.file(file.id))
-        }
+        fileRows
       }
+    }
+  }
+
+  private var fileRows: some View {
+    ForEach(store.fileResults) { file in
+      FileResultRow(
+        result: file,
+        layout: layout,
+        isSelected: store.selectedResultID == .file(file.id),
+        onHover: { store.selectOnHover(.file(file.id)) },
+        onOpen: { store.open(file) }
+      )
+      .id(LauncherResultID.file(file.id))
     }
   }
 
