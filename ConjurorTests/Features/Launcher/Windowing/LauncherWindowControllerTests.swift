@@ -97,7 +97,9 @@ struct LauncherWindowControllerTests {
 
     #expect(window.frame == initialFrame)
     await finishPendingWindowUpdates()
-    #expect(window.frame.size == LauncherLayout.windowSize(contentHeight: 180))
+    #expect(
+      window.frame.size == LauncherLayout(appearance: .standard).windowSize(contentHeight: 180)
+    )
   }
 
   @MainActor

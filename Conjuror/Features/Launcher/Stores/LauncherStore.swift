@@ -55,10 +55,6 @@ final class LauncherStore: ObservableObject {
     selectedResultID == .calculator
   }
 
-  var filteredApplications: [InstalledApplication] {
-    filteredResults.compactMap(\.application)
-  }
-
   var quicklinkResultCount: Int {
     (keywordQuicklinkMatch == nil ? 0 : 1) + filteredQuicklinks.count
       + (webSearchMatch == nil ? 0 : 1)

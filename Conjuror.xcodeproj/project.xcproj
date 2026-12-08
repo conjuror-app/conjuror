@@ -644,6 +644,7 @@
           "kind": "group",
           "path": "Support",
           "children": [
+            { "path": "LauncherStore+Testing.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
             { "path": "TestUserDefaults.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
           ],
         },
