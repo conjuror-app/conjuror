@@ -149,13 +149,7 @@ final class HotKeyStore: ObservableObject {
   }
 
   private func isAvailable(_ action: HotKeyAction) -> Bool {
-    switch action {
-    case .clipboard: settingsStore.isClipboardHistoryEnabled
-    case .emoji: settingsStore.isEmojiModeEnabled
-    case .files: settingsStore.isFilesModuleEnabled
-    case .shortcuts: settingsStore.isShortcutsModeEnabled
-    case .launcher: true
-    }
+    action.launcherMode.map(settingsStore.isEnabled) ?? true
   }
 
   private func owner(

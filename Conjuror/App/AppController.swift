@@ -119,22 +119,14 @@ final class AppController: NSObject, NSApplicationDelegate {
 
   private func handleHotKey(_ action: HotKeyAction) {
     // The launcher shortcut retries through showLauncher().
-    if action != .launcher {
-      hotKeyStore.retryFailedRegistrations()
+    guard let mode = action.launcherMode else {
+      toggleLauncher()
+
+      return
     }
 
-    switch action {
-    case .launcher:
-      toggleLauncher()
-    case .shortcuts:
-      launcherController().toggle(mode: .shortcuts)
-    case .emoji:
-      launcherController().toggle(mode: .emoji)
-    case .files:
-      launcherController().toggle(mode: .files)
-    case .clipboard:
-      launcherController().toggle(mode: .clipboard)
-    }
+    hotKeyStore.retryFailedRegistrations()
+    launcherController().toggle(mode: mode)
   }
 
   private func launcherController() -> LauncherWindowController {

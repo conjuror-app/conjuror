@@ -31,6 +31,16 @@ enum HotKeyAction: CaseIterable, Hashable {
   case files
   case clipboard
 
+  var launcherMode: LauncherMode? {
+    switch self {
+    case .launcher: nil
+    case .shortcuts: .shortcuts
+    case .emoji: .emoji
+    case .files: .files
+    case .clipboard: .clipboard
+    }
+  }
+
   var defaultConfiguration: HotKeyConfiguration {
     switch self {
     case .launcher: .defaultValue
