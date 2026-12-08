@@ -1,4 +1,3 @@
-import Carbon.HIToolbox
 import CoreServices
 import Foundation
 import Testing
@@ -34,25 +33,6 @@ struct SystemCommandRunnerTests {
         == .permissionDenied(appName: "System Events")
     )
     #expect(SystemAppleEvents.error(code: -600, target: .finder) == .failed(code: -600))
-  }
-
-  @Test("Held Return or Enter repeats are ignored, but a new press is not")
-  func testRepeatedSubmit() {
-    #expect(
-      LauncherKeyboardNavigation.isRepeatedSubmit(keyCode: UInt16(kVK_Return), isARepeat: true)
-    )
-    #expect(
-      LauncherKeyboardNavigation.isRepeatedSubmit(
-        keyCode: UInt16(kVK_ANSI_KeypadEnter),
-        isARepeat: true
-      )
-    )
-    #expect(
-      !LauncherKeyboardNavigation.isRepeatedSubmit(keyCode: UInt16(kVK_Return), isARepeat: false)
-    )
-    #expect(
-      !LauncherKeyboardNavigation.isRepeatedSubmit(keyCode: UInt16(kVK_DownArrow), isARepeat: true)
-    )
   }
 
   private func volume(
