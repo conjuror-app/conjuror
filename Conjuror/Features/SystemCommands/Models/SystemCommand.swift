@@ -78,3 +78,15 @@ enum SystemCommand: String, CaseIterable, Identifiable, Sendable {
     "\(title) now?"
   }
 }
+
+extension SystemCommand: SearchIndexable {
+  var searchCandidate: SearchIndex<Self>.Candidate {
+    SearchIndex.Candidate(
+      item: self,
+      name: title,
+      secondaryText: keywords,
+      recencyKey: persistenceKey,
+      stableKey: id
+    )
+  }
+}

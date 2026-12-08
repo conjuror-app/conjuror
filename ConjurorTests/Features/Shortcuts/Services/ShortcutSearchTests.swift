@@ -3,8 +3,8 @@ import Testing
 
 @testable import Conjuror
 
-@Suite("Shortcut Ranker")
-struct ShortcutRankerTests {
+@Suite("Shortcut Search")
+struct ShortcutSearchTests {
   @Test("Recent runs break subtitle-match ties")
   func testSubtitleAndRecency() {
     let first = shortcut("Morning", id: "first", subtitle: "Bedroom lights")

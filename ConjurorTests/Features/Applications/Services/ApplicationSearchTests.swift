@@ -3,8 +3,8 @@ import Testing
 
 @testable import Conjuror
 
-@Suite("Application Ranker")
-struct ApplicationRankerTests {
+@Suite("Application Search")
+struct ApplicationSearchTests {
   @Test("Exact, prefix, token, and substring matches are ordered")
   func testMatchOrder() {
     let applications = [

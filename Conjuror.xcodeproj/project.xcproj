@@ -46,7 +46,6 @@
                     { "path": "ApplicationDirectoryMonitor.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "ApplicationIconCache.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "ApplicationLauncher.swift", "target-membership": [ "Conjuror/compile-sources" ] },
-                    { "path": "ApplicationRanker.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "SystemSettingsCatalog.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
                 }, {
@@ -269,7 +268,6 @@
                   "children": [
                     { "path": "RunningApplicationCatalog.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "RunningApplicationController.swift", "target-membership": [ "Conjuror/compile-sources" ] },
-                    { "path": "RunningApplicationRanker.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
                 }, {
                   "kind": "group",
@@ -368,7 +366,6 @@
                   "path": "Services",
                   "children": [
                     { "path": "ShortcutCatalog.swift", "target-membership": [ "Conjuror/compile-sources" ] },
-                    { "path": "ShortcutRanker.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "ShortcutRunner.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "ShortcutsEventsBridge.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
@@ -395,7 +392,6 @@
                   "path": "Services",
                   "children": [
                     { "path": "SystemAppleEvents.swift", "target-membership": [ "Conjuror/compile-sources" ] },
-                    { "path": "SystemCommandRanker.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "SystemCommandRunner.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
                 }, {
@@ -456,7 +452,7 @@
                   "children": [
                     { "path": "ApplicationCatalogTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                     { "path": "ApplicationDirectoryMonitorTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
-                    { "path": "ApplicationRankerTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
+                    { "path": "ApplicationSearchTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                   ],
                 },
               ],
@@ -610,7 +606,7 @@
                   "path": "Services",
                   "children": [
                     { "path": "ShortcutCatalogTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
-                    { "path": "ShortcutRankerTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
+                    { "path": "ShortcutSearchTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                   ],
                 },
               ],
