@@ -90,6 +90,14 @@ final class LauncherStore: ObservableObject {
     return recentEmoji + emoji.filter { !recentIDs.contains($0.id) }
   }
 
+  var selectedClipboardItem: ClipboardItem? {
+    selected(in: filteredClipboardItems, as: { .clipboardItem($0) })
+  }
+
+  var selectedFileResult: FileSearchResult? {
+    selected(in: fileResults, as: { .file($0) })
+  }
+
   var selectedRevealableURL: URL? {
     switch mode {
     case .applications:
@@ -102,7 +110,7 @@ final class LauncherStore: ObservableObject {
 
       return application.url
     case .files:
-      return selected(in: fileResults, as: { .file($0) })?.url
+      return selectedFileResult?.url
     case .running:
       return selectedRunningApplication?.bundleURL
     case .clipboard, .emoji, .shortcuts, .systemCommands:
@@ -172,10 +180,6 @@ final class LauncherStore: ObservableObject {
 
   private var selectedRunningApplication: RunningApplication? {
     selected(in: filteredRunningApplications, as: { .runningApplication($0) })
-  }
-
-  private var selectedClipboardItem: ClipboardItem? {
-    selected(in: filteredClipboardItems, as: { .clipboardItem($0) })
   }
 
   private var resultIDs: [LauncherResultID] {
@@ -452,7 +456,7 @@ final class LauncherStore: ObservableObject {
     case .emoji:
       if let emoji = selected(in: displayedEmoji, as: { .emoji($0) }) { paste(emoji) }
     case .files:
-      if let file = selected(in: fileResults, as: { .file($0) }) { open(file) }
+      if let file = selectedFileResult { open(file) }
     case .running:
       if pendingConfirmation != nil {
         confirmPendingAction()
