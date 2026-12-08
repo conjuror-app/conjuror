@@ -213,7 +213,7 @@ final class LauncherStore: ObservableObject {
     settingsStore: SettingsStore = SettingsStore(),
     catalog: ApplicationCatalogLoading = ApplicationCatalog(),
     calculator: CalculatorEngine = CalculatorEngine(),
-    writeToClipboard: @escaping @MainActor (String) -> Void = CalculatorClipboard.write,
+    writeToClipboard: @escaping @MainActor (String) -> Void = Pasteboard.write,
     launchApplication: @escaping @MainActor (InstalledApplication) async throws -> Void =
       ApplicationLauncher().open,
     launchHistory: RecencyStore = .applicationLaunches(),
