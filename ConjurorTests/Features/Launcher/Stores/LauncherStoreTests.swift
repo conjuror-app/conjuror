@@ -320,7 +320,7 @@ struct LauncherStoreTests {
     settingsStore: SettingsStore? = nil,
     catalog: ApplicationCatalogLoading? = nil,
     calculator: CalculatorEngine = CalculatorEngine(),
-    writeToClipboard: @escaping @MainActor (String) -> Void = CalculatorClipboard.write,
+    writeToClipboard: @escaping @MainActor (String) -> Void = Pasteboard.write,
     launchApplication: @escaping @MainActor (InstalledApplication) async throws -> Void =
       LauncherStub().open,
     launchHistory: RecencyStore? = nil,

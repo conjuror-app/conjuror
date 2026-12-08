@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-enum CalculatorClipboard {
+enum Pasteboard {
   static func write(_ text: String) {
     let pasteboard = NSPasteboard.general
     pasteboard.clearContents()

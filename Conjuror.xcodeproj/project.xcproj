@@ -74,7 +74,6 @@
                   "path": "Services",
                   "children": [
                     { "path": "CalculatorArithmeticParser.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
-                    { "path": "CalculatorClipboard.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CalculatorCurrency.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CalculatorEngine.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CalculatorQuantity.swift", "target-membership": [ "Conjuror/compile-sources" ] },
@@ -421,6 +420,7 @@
           "kind": "group",
           "path": "Shared",
           "children": [
+            { "path": "Pasteboard.swift", "target-membership": [ "Conjuror/compile-sources" ] },
             {
               "kind": "group",
               "path": "Persistence",
