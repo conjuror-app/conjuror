@@ -15,7 +15,6 @@ struct Emoji: Identifiable, Hashable, Sendable {
       return Emoji(
         value: String(fields[0]),
         name: String(fields[1]),
-        category: String(fields[2]),
         keywords: fields[3].split(separator: ",").map(String.init)
       )
     }
@@ -50,7 +49,6 @@ struct Emoji: Identifiable, Hashable, Sendable {
 
   let value: String
   let name: String
-  let category: String
   let keywords: [String]
 
   var id: String { value }

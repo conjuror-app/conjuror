@@ -9,7 +9,6 @@ extension CalculatorEngineTests {
     let rates = CurrencyRates(
       base: "USD",
       rates: ["EUR": 0.8, "GBP": 0.5, "JPY": 100],
-      rateDate: "2026-08-11",
       fetchedAt: Date()
     )
 
@@ -23,7 +22,6 @@ extension CalculatorEngineTests {
     let rates = CurrencyRates(
       base: "USD",
       rates: ["EUR": 0.8, "GBP": 0.5],
-      rateDate: "2026-08-11",
       fetchedAt: Date()
     )
 
@@ -52,7 +50,6 @@ extension CalculatorEngineTests {
     let rates = CurrencyRates(
       base: "USD",
       rates: ["CAD": 1.25, "GBP": 0.5],
-      rateDate: "2026-08-11",
       fetchedAt: Date()
     )
 
@@ -75,7 +72,6 @@ extension CalculatorEngineTests {
     let rates = CurrencyRates(
       base: "USD",
       rates: ["BHD": 0.376, "EUR": 1, "IDR": 18_053, "JPY": 123.456],
-      rateDate: "2026-08-11",
       fetchedAt: Date()
     )
 

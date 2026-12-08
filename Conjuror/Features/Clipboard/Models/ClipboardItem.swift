@@ -6,7 +6,6 @@ struct ClipboardItem: Codable, Equatable, Identifiable, Sendable {
   let id: UUID
   let text: String
   let source: ClipboardSource?
-  let firstCopiedAt: Date
   var lastCopiedAt: Date
 
   var preview: String {

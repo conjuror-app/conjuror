@@ -15,7 +15,6 @@ struct CurrencyRateStoreTests {
     let rates = CurrencyRates(
       base: "USD",
       rates: ["GBP": 0.75],
-      rateDate: "2026-08-15",
       fetchedAt: Date()
     )
     try JSONEncoder().encode(rates).write(to: cacheURL)

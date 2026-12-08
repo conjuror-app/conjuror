@@ -18,10 +18,6 @@ struct RunningApplication: Identifiable, Equatable {
     processIdentifier
   }
 
-  var persistenceKey: String? {
-    bundleURL?.canonicalFileURL.path
-  }
-
   var isFinder: Bool {
     bundleIdentifier == "com.apple.finder"
   }
