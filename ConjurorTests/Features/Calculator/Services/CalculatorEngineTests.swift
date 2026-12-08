@@ -6,10 +6,7 @@ import Testing
 @Suite("Calculator Engine")
 struct CalculatorEngineTests {
   let engine = CalculatorEngine(
-    formattingOptions: CalculatorFormattingOptions(
-      localeIdentifier: "en_US_POSIX",
-      maximumSignificantDigits: 10
-    )
+    formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX")
   )
 
   @Test("Arithmetic precedence and parentheses are evaluated")
@@ -87,10 +84,7 @@ struct CalculatorEngineTests {
     timeZone: TimeZone
   ) -> CalculatorEngine {
     CalculatorEngine(
-      formattingOptions: CalculatorFormattingOptions(
-        localeIdentifier: "en_US_POSIX",
-        maximumSignificantDigits: 10
-      ),
+      formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX"),
       currentDate: { ISO8601DateFormatter().date(from: currentDate)! },
       currentTimeZone: { timeZone }
     )
@@ -98,10 +92,7 @@ struct CalculatorEngineTests {
 
   func timeZoneEngine(currentTimeZone: TimeZone) -> CalculatorEngine {
     CalculatorEngine(
-      formattingOptions: CalculatorFormattingOptions(
-        localeIdentifier: "en_US_POSIX",
-        maximumSignificantDigits: 10
-      ),
+      formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX"),
       currentDate: { ISO8601DateFormatter().date(from: "2026-08-12T12:00:00Z")! },
       currentTimeZone: { currentTimeZone }
     )

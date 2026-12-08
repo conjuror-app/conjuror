@@ -14,7 +14,7 @@ struct InstalledApplication: Identifiable {
 
   @MainActor
   var icon: NSImage {
-    iconOverride ?? ApplicationIconCache.shared.icon(for: url)
+    ApplicationIconCache.shared.icon(for: url)
   }
 
   var id: String {
@@ -34,20 +34,16 @@ struct InstalledApplication: Identifiable {
     if case .systemSettings = launchTarget { true } else { false }
   }
 
-  private let iconOverride: NSImage?
-
   init(
     displayName: String,
     bundleIdentifier: String?,
     url: URL,
-    icon: NSImage? = nil,
     launchTarget: LaunchTarget = .application
   ) {
     self.displayName = displayName
     self.bundleIdentifier = bundleIdentifier
     self.url = url
     self.launchTarget = launchTarget
-    iconOverride = icon
   }
 }
 
