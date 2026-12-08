@@ -402,9 +402,7 @@ final class LauncherStore: ObservableObject {
           shortcutCatalogErrorMessage = "Couldn’t load shortcuts. \(error.localizedDescription)"
         }
 
-        if mode == .shortcuts, !resultIDs.contains(where: { $0 == self.selectedResultID }) {
-          selectFirstResult()
-        }
+        if mode == .shortcuts { keepSelectionOrSelectFirst() }
       }
     )
   }
@@ -855,7 +853,7 @@ final class LauncherStore: ObservableObject {
       transition(to: .applications)
     } else if mode == .applications {
       refreshApplications()
-      if !resultIDs.contains(where: { $0 == selectedResultID }) { selectFirstResult() }
+      keepSelectionOrSelectFirst()
     }
   }
 
@@ -926,14 +924,22 @@ final class LauncherStore: ObservableObject {
   private func reselectApplicationResultIfNeeded() {
     guard mode == .applications else { return }
 
-    if selectedResultID == .webSearch || !resultIDs.contains(where: { $0 == selectedResultID }) {
+    if selectedResultID == .webSearch {
       selectFirstResult()
+    } else {
+      keepSelectionOrSelectFirst()
     }
   }
 
   private func selectFirstResult() {
     selectedResultID = resultIDs.first
     selectionScrollRequest &+= 1
+  }
+
+  private func keepSelectionOrSelectFirst() {
+    if let selectedResultID, resultIDs.contains(selectedResultID) { return }
+
+    selectFirstResult()
   }
 
   private func selected<Item: Identifiable>(
@@ -1105,13 +1111,8 @@ final class LauncherStore: ObservableObject {
       self.pendingConfirmation = nil
     }
 
-    let selectedID = selectedResultID
     refreshRunningApplications()
-    if let selectedID, resultIDs.contains(selectedID) {
-      selectedResultID = selectedID
-    } else {
-      selectFirstResult()
-    }
+    keepSelectionOrSelectFirst()
   }
 
   private func refreshRunningApplications() {
@@ -1157,13 +1158,8 @@ final class LauncherStore: ObservableObject {
 
     guard mode == .clipboard else { return }
 
-    let selectedID = selectedResultID
     refreshClipboardItems()
-    if let selectedID, resultIDs.contains(selectedID) {
-      selectedResultID = selectedID
-    } else {
-      selectFirstResult()
-    }
+    keepSelectionOrSelectFirst()
   }
 
   private func refreshClipboardItems() {
