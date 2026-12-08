@@ -20,10 +20,6 @@ struct LauncherLayout {
 
   private static let dividerHeight: CGFloat = 1
 
-  static func windowSize(contentHeight: CGFloat) -> CGSize {
-    windowSize(width: width, contentHeight: contentHeight)
-  }
-
   static func windowSize(width: CGFloat, contentHeight: CGFloat) -> CGSize {
     CGSize(
       width: width + windowMargin * 2,
