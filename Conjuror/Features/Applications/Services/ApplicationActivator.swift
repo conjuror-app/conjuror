@@ -2,8 +2,6 @@ import AppKit
 
 @MainActor
 struct ApplicationActivator {
-  let launcher = ApplicationLauncher()
-
   func toggle(path: String) async throws {
     if let frontmost = NSWorkspace.shared.frontmostApplication,
       frontmost.bundleURL?.canonicalFileURL.path == path
@@ -17,12 +15,11 @@ struct ApplicationActivator {
       throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: path])
     }
 
-    try await launcher.open(
-      InstalledApplication(
-        displayName: URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent,
-        bundleIdentifier: nil,
-        url: URL(fileURLWithPath: path)
-      )
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = true
+    _ = try await NSWorkspace.shared.openApplication(
+      at: URL(fileURLWithPath: path),
+      configuration: configuration
     )
   }
 }
