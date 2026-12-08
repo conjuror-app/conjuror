@@ -40,7 +40,7 @@ struct LauncherView: View {
 
         LauncherResultsView(store: store, layout: layout)
 
-        if layout.showsFooter, resultCount > 0, catalogErrorMessage == nil {
+        if layout.showsFooter, store.resultCount > 0, catalogErrorMessage == nil {
           if layout.isCommandBar {
             commandBarActionFooter
           } else {
@@ -91,26 +91,6 @@ struct LauncherView: View {
     store.mode != .applications || !store.query.isEmpty
   }
 
-  private var resultCount: Int {
-    switch store.mode {
-    case .applications:
-      store.filteredResults.count + (store.calculatorResult == nil ? 0 : 1)
-        + store.quicklinkResultCount
-    case .clipboard:
-      store.filteredClipboardItems.count
-    case .emoji:
-      store.displayedEmoji.count
-    case .files:
-      store.fileResults.count
-    case .running:
-      store.filteredRunningApplications.count
-    case .shortcuts:
-      store.filteredShortcuts.count
-    case .systemCommands:
-      store.filteredSystemCommands.count
-    }
-  }
-
   private var catalogErrorMessage: String? {
     switch store.mode {
     case .applications:
@@ -131,7 +111,7 @@ struct LauncherView: View {
 
     if store.mode == .emoji {
       return layout.emojiExpandedHeight(
-        itemCount: resultCount,
+        itemCount: store.resultCount,
         hasRecentHeader: store.query.isEmpty && !store.recentEmoji.isEmpty,
         hasHotKeyError: hotKeyStore.registrationErrorMessage != nil,
         maximumVisibleResults: settingsStore.maximumVisibleResults
@@ -139,7 +119,7 @@ struct LauncherView: View {
     }
 
     return layout.expandedHeight(
-      resultCount: resultCount,
+      resultCount: store.resultCount,
       extraResultsHeight: commandBarExtraResultsHeight,
       usesSplitDetail: usesSplitDetail,
       hasCatalogError: catalogErrorMessage != nil,
