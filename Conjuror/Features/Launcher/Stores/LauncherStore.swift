@@ -55,6 +55,10 @@ final class LauncherStore: ObservableObject {
     selectedResultID == .calculator
   }
 
+  var resultCount: Int {
+    resultIDs.count
+  }
+
   var quicklinkResultCount: Int {
     (keywordQuicklinkMatch == nil ? 0 : 1) + filteredQuicklinks.count
       + (webSearchMatch == nil ? 0 : 1)
