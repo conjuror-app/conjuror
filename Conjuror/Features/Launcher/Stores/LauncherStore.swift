@@ -343,10 +343,12 @@ final class LauncherStore: ObservableObject {
     transition(to: requestedMode, query: String(value.dropFirst()))
   }
 
-  func cycleMode() {
-    var nextMode = mode.next
+  func cycleMode(backwards: Bool = false) {
+    var nextMode = backwards ? mode.previous : mode.next
 
-    while !settingsStore.isEnabled(nextMode) { nextMode = nextMode.next }
+    while !settingsStore.isEnabled(nextMode) {
+      nextMode = backwards ? nextMode.previous : nextMode.next
+    }
 
     transition(to: nextMode)
   }

@@ -132,6 +132,24 @@ struct LauncherStoreTests {
 
     store.cycleMode()
     #expect(store.mode == .applications)
+
+    store.cycleMode(backwards: true)
+    #expect(store.mode == .systemCommands)
+
+    store.cycleMode(backwards: true)
+    #expect(store.mode == .running)
+
+    store.cycleMode(backwards: true)
+    #expect(store.mode == .files)
+
+    store.cycleMode(backwards: true)
+    #expect(store.mode == .emoji)
+
+    store.cycleMode(backwards: true)
+    #expect(store.mode == .shortcuts)
+
+    store.cycleMode(backwards: true)
+    #expect(store.mode == .applications)
   }
 
   @Test("Calculator does not evaluate in shortcuts mode")

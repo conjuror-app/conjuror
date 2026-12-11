@@ -32,6 +32,18 @@ enum LauncherMode: Equatable, Sendable {
     }
   }
 
+  var previous: Self {
+    switch self {
+    case .applications: .systemCommands
+    case .shortcuts: .applications
+    case .emoji: .shortcuts
+    case .clipboard: .emoji
+    case .files: .clipboard
+    case .running: .files
+    case .systemCommands: .running
+    }
+  }
+
   var allowsHorizontalNavigation: Bool { self == .emoji }
 
   var help: String {

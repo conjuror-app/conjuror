@@ -3,7 +3,7 @@ import SwiftUI
 
 final class LauncherPanel: NSPanel {
   var onMoveSelection: ((MoveCommandDirection) -> Void)?
-  var onCycleMode: (() -> Void)?
+  var onCycleMode: ((LauncherKeyboardNavigation.ModeCycleDirection) -> Void)?
   var onRevealSelection: (() -> Void)?
   var onOpenWebSearch: (() -> Void)?
   var allowsHorizontalNavigation: (() -> Bool)?
@@ -24,8 +24,11 @@ final class LauncherPanel: NSPanel {
 
     if LauncherKeyboardNavigation.isRepeatedSubmit(keyCode: keyCode, isARepeat: event.isARepeat) {
       return
-    } else if LauncherKeyboardNavigation.cyclesMode(keyCode: keyCode, modifiers: modifiers) {
-      onCycleMode?()
+    } else if let direction = LauncherKeyboardNavigation.modeCycleDirection(
+      keyCode: keyCode,
+      modifiers: modifiers
+    ) {
+      onCycleMode?(direction)
     } else if LauncherKeyboardNavigation.revealsSelection(keyCode: keyCode, modifiers: modifiers) {
       onRevealSelection?()
     } else if LauncherKeyboardNavigation.opensWebSearch(keyCode: keyCode, modifiers: modifiers) {

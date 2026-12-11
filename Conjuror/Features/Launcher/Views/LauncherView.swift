@@ -16,7 +16,7 @@ struct LauncherView: View {
         ),
         mode: store.mode,
         onOpenSelected: store.openSelectedResult,
-        onCycleMode: store.cycleMode,
+        onCycleMode: { store.cycleMode() },
         focusRequest: store.focusRequest
       )
       .padding(.horizontal, 18)

@@ -71,8 +71,8 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
       store?.moveSelection(direction)
     }
 
-    panel.onCycleMode = { [weak store] in
-      store?.cycleMode()
+    panel.onCycleMode = { [weak store] direction in
+      store?.cycleMode(backwards: direction == .backward)
     }
 
     panel.onRevealSelection = { [weak store] in
