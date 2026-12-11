@@ -60,7 +60,7 @@ enum LauncherMode: Equatable, Sendable {
 
   var placeholder: String {
     switch self {
-    case .applications: "Search apps and links…"
+    case .applications: "Search apps…"
     case .clipboard: "Search clipboard history…"
     case .emoji: "Search emoji…"
     case .files: "Search files and folders…"
