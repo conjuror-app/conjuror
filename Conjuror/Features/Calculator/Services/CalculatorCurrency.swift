@@ -43,7 +43,6 @@ struct CalculatorCurrencyEvaluator {
       display: display,
       copyText: copyValue + " " + conversion.targetCode,
       sourceDisplay: sourceDisplay,
-      sourceBadge: conversion.sourceCode,
       targetBadge: conversion.targetCode
     )
   }

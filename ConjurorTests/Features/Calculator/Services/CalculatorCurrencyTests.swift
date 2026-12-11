@@ -28,7 +28,6 @@ extension CalculatorEngineTests {
     let chained = engine.evaluate("500*21 in gbp in usd", currencyRates: rates)
     #expect(chained?.copyText == "21000.00 USD")
     #expect(chained?.sourceDisplay == "10,500")
-    #expect(chained?.sourceBadge == "GBP")
     #expect(chained?.targetBadge == "USD")
     #expect(
       engine.evaluate("500*21 in GBP to EUR", currencyRates: rates)?.copyText == "16800.00 EUR"
@@ -52,7 +51,6 @@ extension CalculatorEngineTests {
 
     let result = localeEngine.evaluate("1 CAD", currencyRates: rates)
     #expect(result?.copyText == "0.40 GBP")
-    #expect(result?.sourceBadge == "CAD")
     #expect(result?.targetBadge == "GBP")
     #expect(localeEngine.evaluate("1 GBP", currencyRates: rates) == nil)
   }
