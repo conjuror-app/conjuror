@@ -15,8 +15,6 @@ enum LauncherLayout {
   static let resultsVerticalPadding: CGFloat = 6
   static let resultIconSize: CGFloat = 22
   static let resultFontSize: CGFloat = 13.5
-  static let fileIconSize: CGFloat = 22
-  static let shortcutSymbolSize: CGFloat = 15
   static let calculatorCardHeight: CGFloat = 62
   static let splitDetailHeight: CGFloat = 256
   static let splitListWidth: CGFloat = 230

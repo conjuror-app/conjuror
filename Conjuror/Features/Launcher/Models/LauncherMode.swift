@@ -70,18 +70,6 @@ enum LauncherMode: Equatable, Sendable {
     }
   }
 
-  var actionTitle: String {
-    switch self {
-    case .applications: "Launch application"
-    case .clipboard: "Paste"
-    case .emoji: "Paste emoji"
-    case .files: "Open item"
-    case .running: "Switch to app"
-    case .shortcuts: "Run shortcut"
-    case .systemCommands: "Run command"
-    }
-  }
-
   var displayName: String {
     switch self {
     case .applications: "Apps"

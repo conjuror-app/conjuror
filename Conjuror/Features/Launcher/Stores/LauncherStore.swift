@@ -80,10 +80,6 @@ final class LauncherStore: ObservableObject {
     pastesIntoPreviousApp ? "Paste" : "Copy"
   }
 
-  var emojiActionTitle: String {
-    pastesIntoPreviousApp ? "Paste emoji" : "Copy emoji"
-  }
-
   var displayedEmoji: [Emoji] {
     let emoji = preferredEmoji
 
@@ -351,10 +347,6 @@ final class LauncherStore: ObservableObject {
     }
 
     transition(to: nextMode)
-  }
-
-  func returnToApplications() {
-    transition(to: .applications)
   }
 
   func loadApplications() {

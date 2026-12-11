@@ -12,7 +12,7 @@ struct FileResultRow: View {
       Image(nsImage: icon)
         .resizable()
         .scaledToFit()
-        .frame(width: LauncherLayout.fileIconSize, height: LauncherLayout.fileIconSize)
+        .frame(width: LauncherLayout.resultIconSize, height: LauncherLayout.resultIconSize)
 
       Text(result.displayName)
         .font(.system(size: LauncherLayout.resultFontSize, weight: .medium))
