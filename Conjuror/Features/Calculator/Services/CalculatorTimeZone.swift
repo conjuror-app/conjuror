@@ -55,10 +55,6 @@ struct CalculatorTimeZoneEvaluator {
       return nil
     }
 
-    let sourceBadge =
-      conversion.sourceAbbreviation
-      ?? conversion.sourceTimeZone.abbreviation(for: date)
-      ?? conversion.sourceTimeZone.identifier
     let targetBadge =
       conversion.targetAbbreviation
       ?? conversion.targetTimeZone.abbreviation(for: date)
@@ -79,7 +75,6 @@ struct CalculatorTimeZoneEvaluator {
       display: display,
       copyText: display + " " + targetBadge,
       sourceDisplay: sourceDisplay,
-      sourceBadge: sourceBadge,
       targetBadge: targetBadge
     )
   }
@@ -109,14 +104,12 @@ struct CalculatorTimeZoneEvaluator {
     }
 
     var sourceTimeZone = currentTimeZone
-    var sourceAbbreviation: String?
     var timeText = left
 
     if let sourceName = words.last.map(String.init),
       let explicitSourceTimeZone = timeZone(abbreviated: sourceName)
     {
       sourceTimeZone = explicitSourceTimeZone
-      sourceAbbreviation = sourceName.uppercased()
       timeText = words.dropLast().joined(separator: " ")
     } else if targetName == nil {
       return nil
@@ -129,7 +122,6 @@ struct CalculatorTimeZoneEvaluator {
     return Conversion(
       time: time,
       sourceTimeZone: sourceTimeZone,
-      sourceAbbreviation: sourceAbbreviation,
       targetTimeZone: targetTimeZone,
       targetAbbreviation: targetAbbreviation
     )
@@ -238,7 +230,6 @@ private extension CalculatorTimeZoneEvaluator {
   struct Conversion {
     let time: ParsedTime
     let sourceTimeZone: TimeZone
-    let sourceAbbreviation: String?
     let targetTimeZone: TimeZone
     let targetAbbreviation: String?
   }

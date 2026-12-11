@@ -38,7 +38,6 @@ struct CalculatorQuantityEvaluator {
       display: displayValue,
       copyText: copyValue + " " + evaluation.targetUnit.symbol,
       sourceDisplay: sourceDisplay,
-      sourceBadge: evaluation.sourceBadge,
       targetBadge: evaluation.targetUnit.symbol
     )
   }

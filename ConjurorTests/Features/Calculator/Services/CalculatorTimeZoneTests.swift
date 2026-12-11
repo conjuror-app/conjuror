@@ -11,7 +11,6 @@ extension CalculatorEngineTests {
     let result = engine.evaluate("10:00 BST in EST")
 
     #expect(result?.sourceDisplay == "10:00")
-    #expect(result?.sourceBadge == "BST")
     #expect(result?.display == "04:00")
     #expect(result?.targetBadge == "EST")
     #expect(result?.copyText == "04:00 EST")
@@ -48,7 +47,6 @@ extension CalculatorEngineTests {
     let result = engine.evaluate("12:00 PST")
 
     #expect(result?.sourceDisplay == "12:00")
-    #expect(result?.sourceBadge == "PST")
     #expect(result?.display == "21:00")
     #expect(result?.targetBadge == "BST")
     #expect(result?.copyText == "21:00 BST")
@@ -60,7 +58,6 @@ extension CalculatorEngineTests {
 
     let result = engine.evaluate("1:00 pm in PDT")
 
-    #expect(result?.sourceBadge == "BST")
     #expect(result?.display == "5:00 am")
     #expect(result?.copyText == "5:00 am PDT")
   }

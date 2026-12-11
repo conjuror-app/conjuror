@@ -4,7 +4,6 @@ struct CalculatorQuantityParser {
   struct Evaluation {
     let value: Double
     let sourceValue: Double
-    let sourceBadge: String?
     let targetUnit: CalculatorUnit
   }
 
@@ -85,10 +84,8 @@ struct CalculatorQuantityParser {
     }
 
     var targetUnit = quantity.outputUnit
-    var hasConversion = false
 
     if isConversionKeyword(currentToken) {
-      hasConversion = true
       advance()
 
       guard case .word(let targetName) = currentToken,
@@ -113,14 +110,9 @@ struct CalculatorQuantityParser {
       return nil
     }
 
-    let sourceBadge =
-      hasConversion || quantity.firstUnit.id != targetUnit.id
-      ? quantity.firstUnit.symbol
-      : nil
     return Evaluation(
       value: targetUnit.convertFromBase(quantity.baseValue),
       sourceValue: quantity.firstUnit.convertFromBase(quantity.baseValue),
-      sourceBadge: sourceBadge,
       targetUnit: targetUnit
     )
   }

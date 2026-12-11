@@ -152,7 +152,6 @@ struct CalculatorRadixEvaluator {
       display: display,
       copyText: display,
       sourceDisplay: sourceDisplay,
-      sourceBadge: sourceRadix.badge,
       targetBadge: targetRadix.badge
     )
   }
