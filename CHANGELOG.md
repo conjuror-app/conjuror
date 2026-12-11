@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0 alpha (22)
+
+- Simplified the launcher into a single Liquid Glass layout with a fixed width, a frosted collapsed capsule, and no custom border or appearance settings.
+- Replaced the bottom footer bar with inline actions on the selected row, inline confirmations for destructive system commands, an inline name and action bar in Emoji mode, and side-by-side previews for files and clipboard history.
+- Replaced the leading mode icon in the search field with a trailing mode pill, and shortened the main search placeholder to "Search apps…".
+- Added Shift+Tab to cycle backwards through launcher modes.
+- Stored app data under a single bundle identifier directory.
+
 ## 1.0 alpha (21)
 
 - No new features or visible changes. This release tidies up Conjuror behind the scenes to keep future updates reliable.
