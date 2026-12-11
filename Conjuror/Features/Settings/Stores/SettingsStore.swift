@@ -27,10 +27,6 @@ final class SettingsStore: ObservableObject {
     )
     static let showsSystemSettingsItems = UserDefaultsKey<Bool>("settings.showsSystemSettingsItems")
     static let showsSystemCommands = UserDefaultsKey<Bool>("settings.showsSystemCommands")
-    static let launcherBorderStyle = UserDefaultsKey<String>("settings.launcherBorderStyle")
-    static let launcherBorderRed = UserDefaultsKey<Double>("settings.launcherBorderRed")
-    static let launcherBorderGreen = UserDefaultsKey<Double>("settings.launcherBorderGreen")
-    static let launcherBorderBlue = UserDefaultsKey<Double>("settings.launcherBorderBlue")
     static let launcherAppearance = UserDefaultsKey<String>("settings.launcherAppearance")
     static let quicklinks = UserDefaultsKey<Data>("settings.quicklinks")
     static let webSearchQuicklinkID = UserDefaultsKey<String>("settings.webSearchQuicklinkID")
@@ -95,8 +91,6 @@ final class SettingsStore: ObservableObject {
   @Published private(set) var excludedApplications: [String: String]
   @Published private(set) var showsSystemSettingsItems: Bool
   @Published private(set) var showsSystemCommands: Bool
-  @Published private(set) var launcherBorderStyle: LauncherBorderStyle
-  @Published private(set) var launcherCustomBorderColor: LauncherBorderColor
   @Published private(set) var launcherAppearance: LauncherAppearance
   @Published private(set) var quicklinks: [Quicklink]
   @Published private(set) var webSearchQuicklinkID: Quicklink.ID?
@@ -150,14 +144,6 @@ final class SettingsStore: ObservableObject {
     excludedApplications = userDefaults.value(for: Key.excludedApplications) ?? [:]
     showsSystemSettingsItems = userDefaults.value(for: Key.showsSystemSettingsItems) ?? true
     showsSystemCommands = userDefaults.value(for: Key.showsSystemCommands) ?? true
-    launcherBorderStyle =
-      userDefaults.value(for: Key.launcherBorderStyle)
-      .flatMap(LauncherBorderStyle.init(rawValue:)) ?? .cyan
-    launcherCustomBorderColor = LauncherBorderColor(
-      red: userDefaults.value(for: Key.launcherBorderRed) ?? LauncherBorderColor.default.red,
-      green: userDefaults.value(for: Key.launcherBorderGreen) ?? LauncherBorderColor.default.green,
-      blue: userDefaults.value(for: Key.launcherBorderBlue) ?? LauncherBorderColor.default.blue
-    )
     launcherAppearance =
       userDefaults.value(for: Key.launcherAppearance)
       .flatMap(LauncherAppearance.init(rawValue:)) ?? .standard
@@ -330,21 +316,9 @@ final class SettingsStore: ObservableObject {
     userDefaults.set(showsCommands, for: Key.showsSystemCommands)
   }
 
-  func setLauncherBorderStyle(_ style: LauncherBorderStyle) {
-    launcherBorderStyle = style
-    userDefaults.set(style.rawValue, for: Key.launcherBorderStyle)
-  }
-
   func setLauncherAppearance(_ appearance: LauncherAppearance) {
     launcherAppearance = appearance
     userDefaults.set(appearance.rawValue, for: Key.launcherAppearance)
-  }
-
-  func setLauncherCustomBorderColor(_ color: LauncherBorderColor) {
-    launcherCustomBorderColor = color
-    userDefaults.set(color.red, for: Key.launcherBorderRed)
-    userDefaults.set(color.green, for: Key.launcherBorderGreen)
-    userDefaults.set(color.blue, for: Key.launcherBorderBlue)
   }
 
   func saveQuicklink(_ quicklink: Quicklink) -> String? {
@@ -401,8 +375,6 @@ final class SettingsStore: ObservableObject {
     setExcludedApplications([:])
     setApplicationCustomizations([:])
     setPreferredEmojiSkinTone(.default)
-    setLauncherBorderStyle(.cyan)
-    setLauncherCustomBorderColor(.default)
 
     for action in HotKeyAction.allCases {
       setHotKeyConfiguration(action.defaultConfiguration, for: action)

@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct GeneralSettingsView: View {
@@ -62,41 +61,6 @@ struct GeneralSettingsView: View {
         }
 
         SettingsRow(
-          title: "Accent colour",
-          description: "Set the colour of the launcher border and mode icons."
-        ) {
-          HStack {
-            Picker(
-              "Accent colour",
-              selection: Binding(
-                get: { store.launcherBorderStyle },
-                set: { store.setLauncherBorderStyle($0) }
-              )
-            ) {
-              ForEach(LauncherBorderStyle.allCases) { style in
-                Label {
-                  Text(style.displayName)
-                } icon: {
-                  Image(nsImage: borderSwatch(for: style))
-                }
-                .tag(style)
-              }
-            }
-            .labelsHidden()
-            .fixedSize()
-
-            if store.launcherBorderStyle == .custom {
-              ColorPicker(
-                "Custom accent colour",
-                selection: customBorderColor,
-                supportsOpacity: false
-              )
-              .labelsHidden()
-            }
-          }
-        }
-
-        SettingsRow(
           title: "Visible results",
           description: "Maximum results shown before scrolling."
         ) {
@@ -120,52 +84,5 @@ struct GeneralSettingsView: View {
         }
       }
     }
-  }
-
-  private var customBorderColor: Binding<Color> {
-    Binding(
-      get: {
-        Color(
-          red: store.launcherCustomBorderColor.red,
-          green: store.launcherCustomBorderColor.green,
-          blue: store.launcherCustomBorderColor.blue
-        )
-      },
-      set: { color in
-        guard let color = NSColor(color).usingColorSpace(.sRGB) else { return }
-
-        store.setLauncherCustomBorderColor(
-          LauncherBorderColor(
-            red: color.redComponent,
-            green: color.greenComponent,
-            blue: color.blueComponent
-          )
-        )
-      }
-    )
-  }
-
-  private func borderSwatch(for style: LauncherBorderStyle) -> NSImage {
-    let image = NSImage(size: NSSize(width: 10, height: 10))
-    image.lockFocus()
-
-    let circle = NSBezierPath(ovalIn: NSRect(x: 1, y: 1, width: 8, height: 8))
-    if style == .disabled {
-      NSColor.secondaryLabelColor.setStroke()
-      circle.lineWidth = 1
-      circle.stroke()
-    } else {
-      NSColor(
-        LauncherAccentColor.color(
-          for: style,
-          customBorderColor: store.launcherCustomBorderColor
-        )
-      ).setFill()
-      circle.fill()
-    }
-
-    image.unlockFocus()
-    image.isTemplate = false
-    return image
   }
 }
