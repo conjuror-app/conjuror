@@ -20,28 +20,28 @@ enum LauncherMode: Equatable, Sendable {
     }
   }
 
+  private static let cycleOrder: [Self] = [
+    .applications,
+    .shortcuts,
+    .emoji,
+    .clipboard,
+    .files,
+    .running,
+    .systemCommands,
+  ]
+
   var next: Self {
-    switch self {
-    case .applications: .shortcuts
-    case .shortcuts: .emoji
-    case .emoji: .clipboard
-    case .clipboard: .files
-    case .files: .running
-    case .running: .systemCommands
-    case .systemCommands: .applications
-    }
+    stepped(by: 1)
   }
 
   var previous: Self {
-    switch self {
-    case .applications: .systemCommands
-    case .shortcuts: .applications
-    case .emoji: .shortcuts
-    case .clipboard: .emoji
-    case .files: .clipboard
-    case .running: .files
-    case .systemCommands: .running
-    }
+    stepped(by: -1)
+  }
+
+  private func stepped(by offset: Int) -> Self {
+    guard let index = Self.cycleOrder.firstIndex(of: self) else { return .applications }
+    let count = Self.cycleOrder.count
+    return Self.cycleOrder[(index + offset + count) % count]
   }
 
   var allowsHorizontalNavigation: Bool { self == .emoji }

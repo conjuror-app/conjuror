@@ -21,19 +21,7 @@ struct FileResultRow: View {
 
       Spacer(minLength: 4)
     }
-    .padding(.horizontal, 10)
-    .frame(height: LauncherLayout.resultRowHeight)
-    .background {
-      let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
-      if isSelected {
-        shape
-          .fill(Color.primary.opacity(0.11))
-          .overlay {
-            shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
-          }
-      }
-    }
-    .contentShape(Rectangle())
+    .modifier(ResultRowSurface(isSelected: isSelected))
     .onHover { hovering in
       if hovering { onHover() }
     }
