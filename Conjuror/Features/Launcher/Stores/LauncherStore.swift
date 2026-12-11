@@ -102,6 +102,10 @@ final class LauncherStore: ObservableObject {
     selected(in: fileResults, as: { .file($0) })
   }
 
+  var selectedEmoji: Emoji? {
+    selected(in: displayedEmoji, as: { .emoji($0) })
+  }
+
   var selectedRevealableURL: URL? {
     switch mode {
     case .applications:

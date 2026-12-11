@@ -2,7 +2,6 @@ import SwiftUI
 
 struct EmojiResultCell: View {
   let emoji: Emoji
-  let layout: LauncherLayout
   let isSelected: Bool
   let onHover: () -> Void
   let onChoose: () -> Void
@@ -10,15 +9,19 @@ struct EmojiResultCell: View {
   var body: some View {
     Button(action: onChoose) {
       Text(emoji.value)
-        .font(.system(size: layout.emojiFontSize))
+        .font(.system(size: LauncherLayout.emojiFontSize))
         .frame(maxWidth: .infinity)
-        .frame(height: layout.emojiRowHeight)
-        .background(
-          isSelected
-            ? (layout.isCommandBar ? Color.primary.opacity(0.12) : Color.accentColor.opacity(0.14))
-            : Color.clear,
-          in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-        )
+        .frame(height: LauncherLayout.emojiRowHeight)
+        .background {
+          let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+          if isSelected {
+            shape
+              .fill(Color.primary.opacity(0.12))
+              .overlay {
+                shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
+              }
+          }
+        }
     }
     .buttonStyle(.plain)
     .onHover { isHovering in

@@ -3,50 +3,34 @@ import SwiftUI
 
 struct FileResultRow: View {
   let result: FileSearchResult
-  let layout: LauncherLayout
   let isSelected: Bool
   let onHover: () -> Void
   let onOpen: () -> Void
 
   var body: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: 9) {
       Image(nsImage: icon)
         .resizable()
         .scaledToFit()
-        .frame(width: layout.fileIconSize, height: layout.fileIconSize)
+        .frame(width: LauncherLayout.fileIconSize, height: LauncherLayout.fileIconSize)
 
-      if layout.isCommandBar {
-        filename
-          .font(.system(size: layout.resultFontSize, weight: .medium))
-        Spacer(minLength: 4)
-      } else if layout.appearance == .minimal {
-        filename
-        Spacer(minLength: 4)
-        parentPath
-          .frame(maxWidth: layout.width / 2, alignment: .trailing)
-      } else {
-        VStack(alignment: .leading, spacing: 1) {
-          filename
-          parentPath
-        }
-        Spacer(minLength: 4)
-      }
+      Text(result.displayName)
+        .font(.system(size: LauncherLayout.resultFontSize, weight: .medium))
+        .foregroundStyle(.primary)
+        .lineLimit(1)
+
+      Spacer(minLength: 4)
     }
-    .padding(.horizontal, layout.isCommandBar ? 10 : 8)
-    .frame(height: layout.resultRowHeight)
+    .padding(.horizontal, 10)
+    .frame(height: LauncherLayout.resultRowHeight)
     .background {
-      let shape = RoundedRectangle(cornerRadius: layout.isCommandBar ? 8 : 7, style: .continuous)
-      if layout.isCommandBar {
+      let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+      if isSelected {
         shape
-          .fill(isSelected ? Color.primary.opacity(0.10) : .clear)
+          .fill(Color.primary.opacity(0.11))
           .overlay {
-            if isSelected {
-              shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-            }
+            shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
           }
-      } else {
-        shape
-          .fill(isSelected ? Color.accentColor.opacity(0.18) : .clear)
       }
     }
     .contentShape(Rectangle())
@@ -61,19 +45,6 @@ struct FileResultRow: View {
     .accessibilityHint("Opens the file or folder")
     .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     .accessibilityAction { onOpen() }
-  }
-
-  private var filename: some View {
-    Text(result.displayName)
-      .lineLimit(1)
-  }
-
-  private var parentPath: some View {
-    Text(result.parentPath)
-      .font(.caption)
-      .foregroundStyle(.secondary)
-      .lineLimit(1)
-      .truncationMode(.middle)
   }
 
   private var icon: NSImage {

@@ -5,10 +5,9 @@ import SwiftUI
 final class LauncherWindowController: NSWindowController, NSWindowDelegate {
   private static func resize(
     _ window: NSWindow,
-    appearance: LauncherAppearance,
     height: CGFloat
   ) {
-    let targetSize = LauncherLayout(appearance: appearance).windowSize(contentHeight: height)
+    let targetSize = LauncherLayout.windowSize(contentHeight: height)
     let targetFrame = LauncherWindowGeometry.resizedFrame(
       currentFrame: window.frame,
       targetSize: targetSize,
@@ -53,8 +52,7 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
     self.settingsStore = settingsStore
     self.onHide = onHide
 
-    let initialLayout = LauncherLayout(appearance: settingsStore.launcherAppearance)
-    let initialSize = initialLayout.windowSize(contentHeight: initialLayout.collapsedHeight)
+    let initialSize = LauncherLayout.windowSize(contentHeight: LauncherLayout.collapsedHeight)
     let panel = LauncherPanel(
       contentRect: NSRect(origin: .zero, size: initialSize),
       styleMask: [.borderless, .nonactivatingPanel],
@@ -146,12 +144,7 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
     }
 
     store.prepareForActivation(mode: mode)
-    let currentLayout = LauncherLayout(appearance: settingsStore.launcherAppearance)
-    Self.resize(
-      window,
-      appearance: currentLayout.appearance,
-      height: currentLayout.collapsedHeight
-    )
+    Self.resize(window, height: LauncherLayout.collapsedHeight)
     placeOnPreferredScreen(window)
     NSApp.unhide(nil)
     window.makeKeyAndOrderFront(nil)
@@ -193,7 +186,7 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
       }
 
       self.resizeWorkItem = nil
-      Self.resize(window, appearance: self.settingsStore.launcherAppearance, height: height)
+      Self.resize(window, height: height)
     }
 
     resizeWorkItem = workItem

@@ -40,26 +40,7 @@ struct GeneralSettingsView: View {
         }
       }
 
-      SettingsGroup(title: "Appearance") {
-        SettingsRow(
-          title: "Launcher appearance",
-          description: "Choose the spacing and detail shown in the launcher."
-        ) {
-          Picker(
-            "Launcher appearance",
-            selection: Binding(
-              get: { store.launcherAppearance },
-              set: { store.setLauncherAppearance($0) }
-            )
-          ) {
-            ForEach(LauncherAppearance.allCases) { appearance in
-              Text(appearance.displayName).tag(appearance)
-            }
-          }
-          .labelsHidden()
-          .fixedSize()
-        }
-
+      SettingsGroup(title: "Launcher") {
         SettingsRow(
           title: "Visible results",
           description: "Maximum results shown before scrolling."

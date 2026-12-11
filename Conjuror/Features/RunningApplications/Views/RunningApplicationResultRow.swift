@@ -2,7 +2,6 @@ import SwiftUI
 
 struct RunningApplicationResultRow: View {
   let application: RunningApplication
-  let layout: LauncherLayout
   let isSelected: Bool
   let onHover: () -> Void
   let onSwitch: () -> Void
@@ -10,7 +9,6 @@ struct RunningApplicationResultRow: View {
   var body: some View {
     SelectableResultRow(
       isSelected: isSelected,
-      layout: layout,
       accessibilityLabel: application.isHidden
         ? "\(application.displayName), hidden" : application.displayName,
       accessibilityHint: "Switches to the application",
@@ -21,25 +19,26 @@ struct RunningApplicationResultRow: View {
       Image(nsImage: application.icon)
         .resizable()
         .interpolation(.high)
-        .frame(width: layout.resultIconSize, height: layout.resultIconSize)
+        .frame(width: LauncherLayout.resultIconSize, height: LauncherLayout.resultIconSize)
         .opacity(application.isHidden ? 0.5 : 1)
 
       Text(application.displayName)
-        .font(.system(size: layout.resultFontSize, weight: .medium))
+        .font(.system(size: LauncherLayout.resultFontSize, weight: .medium))
         .foregroundStyle(.primary)
         .lineLimit(1)
 
-      Spacer()
+      Spacer(minLength: 8)
 
-      if layout.isCommandBar {
-        Text(application.isHidden ? "Hidden" : "Running")
-          .font(.system(size: 12))
-          .foregroundStyle(.tertiary)
-          .lineLimit(1)
+      if isSelected {
+        HStack(spacing: 7) {
+          InlineSecondaryHint(keys: "⌘H", title: "Hide")
+          InlineSecondaryHint(keys: "⌘⌫", title: "Quit")
+          InlineActionPill(title: "Switch")
+        }
       } else if application.isHidden {
         Text("Hidden")
-          .font(layout.appearance == .standard ? .caption : .caption2)
-          .foregroundStyle(.secondary)
+          .font(.system(size: 11.5))
+          .foregroundStyle(.tertiary)
           .lineLimit(1)
       }
     }

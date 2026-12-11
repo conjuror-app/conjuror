@@ -20,7 +20,6 @@ struct SettingsStoreTests {
     #expect(store.isShortcutsModeEnabled)
     #expect(store.showsSystemSettingsItems)
     #expect(store.excludedApplications.isEmpty)
-    #expect(store.launcherAppearance == .standard)
   }
 
   @Test("Updated settings persist")
@@ -40,7 +39,6 @@ struct SettingsStoreTests {
     store.setEmojiModeEnabled(false)
     store.setShortcutsModeEnabled(false)
     store.setShowsSystemSettingsItems(false)
-    store.setLauncherAppearance(.minimal)
 
     let reloadedStore = SettingsStore(userDefaults: userDefaults)
     #expect(reloadedStore.hotKeyConfiguration == hotKey)
@@ -50,10 +48,6 @@ struct SettingsStoreTests {
     #expect(!reloadedStore.isEmojiModeEnabled)
     #expect(!reloadedStore.isShortcutsModeEnabled)
     #expect(!reloadedStore.showsSystemSettingsItems)
-    #expect(reloadedStore.launcherAppearance == .minimal)
-
-    reloadedStore.setLauncherAppearance(.commandBar)
-    #expect(SettingsStore(userDefaults: userDefaults).launcherAppearance == .commandBar)
   }
 
   @Test("App exclusions persist, deduplicate, and can be removed after the app disappears")

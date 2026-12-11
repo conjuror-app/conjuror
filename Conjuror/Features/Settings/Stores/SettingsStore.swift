@@ -27,7 +27,6 @@ final class SettingsStore: ObservableObject {
     )
     static let showsSystemSettingsItems = UserDefaultsKey<Bool>("settings.showsSystemSettingsItems")
     static let showsSystemCommands = UserDefaultsKey<Bool>("settings.showsSystemCommands")
-    static let launcherAppearance = UserDefaultsKey<String>("settings.launcherAppearance")
     static let quicklinks = UserDefaultsKey<Data>("settings.quicklinks")
     static let webSearchQuicklinkID = UserDefaultsKey<String>("settings.webSearchQuicklinkID")
     static let applicationCustomizations = UserDefaultsKey<Data>(
@@ -91,7 +90,6 @@ final class SettingsStore: ObservableObject {
   @Published private(set) var excludedApplications: [String: String]
   @Published private(set) var showsSystemSettingsItems: Bool
   @Published private(set) var showsSystemCommands: Bool
-  @Published private(set) var launcherAppearance: LauncherAppearance
   @Published private(set) var quicklinks: [Quicklink]
   @Published private(set) var webSearchQuicklinkID: Quicklink.ID?
   @Published private(set) var applicationCustomizations: [String: ApplicationCustomization]
@@ -144,9 +142,6 @@ final class SettingsStore: ObservableObject {
     excludedApplications = userDefaults.value(for: Key.excludedApplications) ?? [:]
     showsSystemSettingsItems = userDefaults.value(for: Key.showsSystemSettingsItems) ?? true
     showsSystemCommands = userDefaults.value(for: Key.showsSystemCommands) ?? true
-    launcherAppearance =
-      userDefaults.value(for: Key.launcherAppearance)
-      .flatMap(LauncherAppearance.init(rawValue:)) ?? .standard
     quicklinks =
       userDefaults.value(for: Key.quicklinks)
       .flatMap { try? JSONDecoder().decode([Quicklink].self, from: $0) } ?? Quicklink.builtIns
@@ -314,11 +309,6 @@ final class SettingsStore: ObservableObject {
   func setShowsSystemCommands(_ showsCommands: Bool) {
     showsSystemCommands = showsCommands
     userDefaults.set(showsCommands, for: Key.showsSystemCommands)
-  }
-
-  func setLauncherAppearance(_ appearance: LauncherAppearance) {
-    launcherAppearance = appearance
-    userDefaults.set(appearance.rawValue, for: Key.launcherAppearance)
   }
 
   func saveQuicklink(_ quicklink: Quicklink) -> String? {

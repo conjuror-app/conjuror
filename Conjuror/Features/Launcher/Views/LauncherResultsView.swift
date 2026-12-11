@@ -1,8 +1,8 @@
+import AppKit
 import SwiftUI
 
 struct LauncherResultsView: View {
   @ObservedObject var store: LauncherStore
-  let layout: LauncherLayout
 
   @ViewBuilder
   var body: some View {
@@ -45,28 +45,17 @@ struct LauncherResultsView: View {
   private var applicationList: some View {
     resultsScrollView {
       if let match = store.keywordQuicklinkMatch {
-        if layout.isCommandBar {
-          sectionHeader("Quicklink")
-        }
         quicklinkRow(match, id: .quicklink(match.quicklink.id))
       }
 
       if let calculatorResult = store.calculatorResult {
-        if layout.isCommandBar {
-          sectionHeader("Calculator")
-        }
         CalculatorResultRow(
           result: calculatorResult,
-          layout: layout,
           isSelected: store.isCalculatorSelected,
           onHover: { store.selectOnHover(.calculator) },
           onCopy: store.copyCalculatorResult
         )
         .id(LauncherResultID.calculator)
-      }
-
-      if layout.isCommandBar, !store.filteredResults.isEmpty {
-        sectionHeader("Applications")
       }
 
       ForEach(store.filteredResults) { result in
@@ -75,7 +64,6 @@ struct LauncherResultsView: View {
           ApplicationResultRow(
             application: application,
             alias: store.alias(for: application),
-            layout: layout,
             isSelected: store.selectedResultID == result.id,
             onHover: { store.selectOnHover(result.id) },
             onOpen: { store.open(application) }
@@ -84,10 +72,6 @@ struct LauncherResultsView: View {
         case .systemCommand(let command):
           systemCommandRow(command)
         }
-      }
-
-      if layout.isCommandBar, !store.filteredQuicklinks.isEmpty || store.webSearchMatch != nil {
-        sectionHeader("Quicklinks")
       }
 
       ForEach(store.filteredQuicklinks) { quicklink in
@@ -109,9 +93,6 @@ struct LauncherResultsView: View {
       emptyState(systemImage: "magnifyingglass", message: "No matches")
     } else {
       resultsScrollView {
-        if layout.isCommandBar {
-          sectionHeader("System Commands", detail: "\(store.filteredSystemCommands.count)")
-        }
         ForEach(store.filteredSystemCommands) { command in
           systemCommandRow(command)
         }
@@ -126,11 +107,19 @@ struct LauncherResultsView: View {
         systemImage: store.query.isEmpty ? "doc.on.clipboard" : "magnifyingglass",
         message: store.query.isEmpty ? "Copy some text to see it here" : "No matches"
       )
-    } else if layout.isCommandBar {
+    } else {
       HStack(spacing: 0) {
         resultsScrollView {
-          sectionHeader("Recent Copies", detail: "\(store.filteredClipboardItems.count)")
-          clipboardRows
+          ForEach(store.filteredClipboardItems) { item in
+            ClipboardResultRow(
+              item: item,
+              isSelected: store.selectedResultID == .clipboardItem(item.id),
+              actionTitle: store.clipboardActionTitle,
+              onHover: { store.selectOnHover(.clipboardItem(item.id)) },
+              onSelect: { store.paste(item) }
+            )
+            .id(LauncherResultID.clipboardItem(item.id))
+          }
         }
         .frame(width: LauncherLayout.splitListWidth)
 
@@ -139,24 +128,6 @@ struct LauncherResultsView: View {
         clipboardDetailPane(store.selectedClipboardItem)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-    } else {
-      resultsScrollView {
-        clipboardRows
-      }
-    }
-  }
-
-  private var clipboardRows: some View {
-    ForEach(store.filteredClipboardItems) { item in
-      ClipboardResultRow(
-        item: item,
-        layout: layout,
-        isSelected: store.selectedResultID == .clipboardItem(item.id),
-        actionTitle: store.clipboardActionTitle,
-        onHover: { store.selectOnHover(.clipboardItem(item.id)) },
-        onSelect: { store.paste(item) }
-      )
-      .id(LauncherResultID.clipboardItem(item.id))
     }
   }
 
@@ -165,32 +136,39 @@ struct LauncherResultsView: View {
     if store.displayedEmoji.isEmpty {
       emptyState(systemImage: "magnifyingglass", message: "No matches")
     } else {
-      resultsScrollView {
-        if store.query.isEmpty, !store.recentEmoji.isEmpty {
-          Text("Recently Used")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: LauncherLayout.emojiRecentHeaderHeight)
-            .padding(.horizontal, 4)
-        }
-        LazyVGrid(
-          columns: Array(
-            repeating: GridItem(.flexible(), spacing: LauncherLayout.emojiRowSpacing),
-            count: LauncherLayout.emojiColumnCount
-          ),
-          spacing: LauncherLayout.emojiRowSpacing
-        ) {
-          ForEach(store.displayedEmoji) { emoji in
-            EmojiResultCell(
-              emoji: emoji,
-              layout: layout,
-              isSelected: store.selectedResultID == .emoji(emoji.id),
-              onHover: { store.selectOnHover(.emoji(emoji.id)) },
-              onChoose: { store.paste(emoji) }
-            )
-            .id(LauncherResultID.emoji(emoji.id))
+      VStack(spacing: 0) {
+        resultsScrollView {
+          if store.query.isEmpty, !store.recentEmoji.isEmpty {
+            Text("Recently Used")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .frame(height: LauncherLayout.emojiRecentHeaderHeight)
+              .padding(.horizontal, 4)
           }
+          LazyVGrid(
+            columns: Array(
+              repeating: GridItem(.flexible(), spacing: LauncherLayout.emojiRowSpacing),
+              count: LauncherLayout.emojiColumnCount
+            ),
+            spacing: LauncherLayout.emojiRowSpacing
+          ) {
+            ForEach(store.displayedEmoji) { emoji in
+              EmojiResultCell(
+                emoji: emoji,
+                isSelected: store.selectedResultID == .emoji(emoji.id),
+                onHover: { store.selectOnHover(.emoji(emoji.id)) },
+                onChoose: { store.paste(emoji) }
+              )
+              .id(LauncherResultID.emoji(emoji.id))
+            }
+          }
+        }
+
+        if let selectedEmoji = store.selectedEmoji {
+          emojiInlineBar(selectedEmoji)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 6)
         }
       }
     }
@@ -207,11 +185,18 @@ struct LauncherResultsView: View {
         systemImage: store.query.isEmpty ? "doc.text.magnifyingglass" : "magnifyingglass",
         message: fileEmptyStateMessage
       )
-    } else if layout.isCommandBar {
+    } else {
       HStack(spacing: 0) {
         resultsScrollView {
-          sectionHeader("Files", detail: "\(store.fileResults.count)")
-          fileRows
+          ForEach(store.fileResults) { file in
+            FileResultRow(
+              result: file,
+              isSelected: store.selectedResultID == .file(file.id),
+              onHover: { store.selectOnHover(.file(file.id)) },
+              onOpen: { store.open(file) }
+            )
+            .id(LauncherResultID.file(file.id))
+          }
         }
         .frame(width: LauncherLayout.splitListWidth)
 
@@ -220,23 +205,6 @@ struct LauncherResultsView: View {
         fileDetailPane(store.selectedFileResult)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-    } else {
-      resultsScrollView {
-        fileRows
-      }
-    }
-  }
-
-  private var fileRows: some View {
-    ForEach(store.fileResults) { file in
-      FileResultRow(
-        result: file,
-        layout: layout,
-        isSelected: store.selectedResultID == .file(file.id),
-        onHover: { store.selectOnHover(.file(file.id)) },
-        onOpen: { store.open(file) }
-      )
-      .id(LauncherResultID.file(file.id))
     }
   }
 
@@ -260,16 +228,9 @@ struct LauncherResultsView: View {
       )
     } else {
       resultsScrollView {
-        if layout.isCommandBar {
-          sectionHeader(
-            "Running Applications",
-            detail: "\(store.filteredRunningApplications.count)"
-          )
-        }
         ForEach(store.filteredRunningApplications) { application in
           RunningApplicationResultRow(
             application: application,
-            layout: layout,
             isSelected: store.selectedResultID == .runningApplication(application.id),
             onHover: { store.selectOnHover(.runningApplication(application.id)) },
             onSwitch: { store.switchTo(application) }
@@ -293,13 +254,9 @@ struct LauncherResultsView: View {
       )
     } else {
       resultsScrollView {
-        if layout.isCommandBar {
-          sectionHeader("Apple Shortcuts", detail: "\(store.filteredShortcuts.count)")
-        }
         ForEach(store.filteredShortcuts) { shortcut in
           ShortcutResultRow(
             shortcut: shortcut,
-            layout: layout,
             isSelected: store.selectedResultID == .shortcut(shortcut.id),
             onHover: { store.selectOnHover(.shortcut(shortcut.id)) },
             onRun: { store.run(shortcut) }
@@ -315,7 +272,6 @@ struct LauncherResultsView: View {
 
     return SystemCommandResultRow(
       command: command,
-      layout: layout,
       isSelected: store.selectedResultID == id,
       isArmed: store.armedCommand == command,
       onHover: { store.selectOnHover(id) },
@@ -328,7 +284,6 @@ struct LauncherResultsView: View {
     QuicklinkResultRow(
       match: match,
       isWebSearch: id == .webSearch,
-      layout: layout,
       isSelected: store.selectedResultID == id,
       onHover: { store.selectOnHover(id) },
       onOpen: { store.open(match) }
@@ -344,7 +299,7 @@ struct LauncherResultsView: View {
         LazyVStack(spacing: LauncherLayout.resultSpacing) {
           content()
         }
-        .padding(.horizontal, 5)
+        .padding(.horizontal, 8)
         .padding(.vertical, LauncherLayout.resultsVerticalPadding)
       }
       .scrollIndicators(.hidden)
@@ -354,6 +309,141 @@ struct LauncherResultsView: View {
         }
         proxy.scrollTo(selectedID, anchor: .center)
       }
+    }
+  }
+
+  private func emojiInlineBar(_ emoji: Emoji) -> some View {
+    HStack(spacing: 8) {
+      Text(emoji.name)
+        .font(.system(size: 11.5, weight: .medium))
+        .foregroundStyle(.primary.opacity(0.88))
+        .lineLimit(1)
+
+      Spacer(minLength: 8)
+
+      if store.pastesIntoPreviousApp {
+        InlineSecondaryHint(keys: "⌘↵", title: "Copy")
+      }
+
+      InlineActionPill(title: store.pastesIntoPreviousApp ? "Paste" : "Copy")
+    }
+    .padding(.horizontal, 10)
+    .frame(height: LauncherLayout.emojiInlineBarHeight - 4)
+    .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+  }
+
+  @ViewBuilder
+  private func clipboardDetailPane(_ item: ClipboardItem?) -> some View {
+    if let item {
+      VStack(alignment: .leading, spacing: 10) {
+        ScrollView {
+          Text(item.text)
+            .font(.system(size: 11.5, design: .monospaced))
+            .foregroundStyle(.primary.opacity(0.9))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .textSelection(.enabled)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+          .primary.opacity(0.05),
+          in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
+        .overlay {
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
+        }
+
+        VStack(spacing: 4) {
+          if let sourceName = item.source?.name {
+            detailMetadataRow("Source", value: sourceName)
+          }
+          detailMetadataRow(
+            "Details",
+            value:
+              "\(item.text.count) chars · \(item.lastCopiedAt.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))"
+          )
+        }
+
+        Divider()
+
+        HStack(spacing: 8) {
+          if store.pastesIntoPreviousApp {
+            InlineSecondaryHint(keys: "⌘↵", title: "Copy")
+          }
+          InlineSecondaryHint(keys: "⌃X", title: "Delete")
+          Spacer(minLength: 4)
+          InlineActionPill(title: store.clipboardActionTitle)
+        }
+      }
+      .padding(12)
+      .background(.black.opacity(0.06))
+    }
+  }
+
+  @ViewBuilder
+  private func fileDetailPane(_ file: FileSearchResult?) -> some View {
+    if let file {
+      let icon = NSWorkspace.shared.icon(forFile: file.url.path)
+      VStack(alignment: .leading, spacing: 12) {
+        HStack(spacing: 11) {
+          Image(nsImage: icon)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: 40, height: 40)
+
+          VStack(alignment: .leading, spacing: 2) {
+            Text(file.displayName)
+              .font(.system(size: 13.5, weight: .semibold))
+              .foregroundStyle(.primary)
+              .lineLimit(2)
+
+            Text(file.isDirectory ? "Folder" : "File")
+              .font(.system(size: 11.5))
+              .foregroundStyle(.secondary)
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+        Spacer(minLength: 0)
+
+        VStack(spacing: 5) {
+          detailMetadataRow("Location", value: file.parentPath)
+          if let modificationDate = file.modificationDate {
+            detailMetadataRow(
+              "Modified",
+              value: modificationDate.formatted(date: .abbreviated, time: .shortened)
+            )
+          }
+        }
+
+        Divider()
+
+        HStack(spacing: 8) {
+          InlineSecondaryHint(keys: "⌘↵", title: "Reveal")
+          Spacer(minLength: 4)
+          InlineActionPill(title: "Open")
+        }
+      }
+      .padding(12)
+      .background(.black.opacity(0.06))
+    }
+  }
+
+  private func detailMetadataRow(_ label: String, value: String) -> some View {
+    HStack(spacing: 10) {
+      Text(label)
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+
+      Spacer(minLength: 8)
+
+      Text(value)
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(.primary.opacity(0.86))
+        .lineLimit(1)
+        .truncationMode(.middle)
     }
   }
 
@@ -380,117 +470,6 @@ struct LauncherResultsView: View {
     minimalState {
       Image(systemName: systemImage)
       Text(message)
-    }
-  }
-
-  private func sectionHeader(_ title: String, detail: String? = nil) -> some View {
-    HStack {
-      Text(title)
-        .font(.system(size: 11, weight: .semibold))
-        .foregroundStyle(.secondary.opacity(0.8))
-
-      Spacer()
-
-      if let detail {
-        Text(detail)
-          .font(.system(size: 11, weight: .medium))
-          .foregroundStyle(.tertiary)
-      }
-    }
-    .padding(.horizontal, 10)
-    .frame(height: LauncherLayout.sectionHeaderHeight)
-  }
-
-  @ViewBuilder
-  private func clipboardDetailPane(_ item: ClipboardItem?) -> some View {
-    if let item {
-      VStack(alignment: .leading, spacing: 12) {
-        ScrollView {
-          Text(item.text)
-            .font(.system(size: 12, design: .monospaced))
-            .foregroundStyle(.primary.opacity(0.9))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .textSelection(.enabled)
-        }
-        .padding(11)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-          .primary.opacity(0.04),
-          in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-        )
-        .overlay {
-          RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .strokeBorder(.primary.opacity(0.07), lineWidth: 0.5)
-        }
-
-        VStack(spacing: 6) {
-          if let sourceName = item.source?.name {
-            detailMetadataRow("Source", value: sourceName)
-          }
-          detailMetadataRow("Characters", value: "\(item.text.count)")
-          detailMetadataRow(
-            "Copied",
-            value: item.lastCopiedAt.formatted(.relative(presentation: .named, unitsStyle: .wide))
-          )
-        }
-        .padding(.top, 2)
-      }
-      .padding(14)
-      .background(.black.opacity(0.08))
-    }
-  }
-
-  @ViewBuilder
-  private func fileDetailPane(_ file: FileSearchResult?) -> some View {
-    if let file {
-      let icon = NSWorkspace.shared.icon(forFile: file.url.path)
-      VStack(alignment: .leading, spacing: 14) {
-        VStack(spacing: 8) {
-          Image(nsImage: icon)
-            .resizable()
-            .interpolation(.high)
-            .scaledToFit()
-            .frame(width: 56, height: 56)
-
-          Text(file.displayName)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(.primary)
-            .lineLimit(2)
-            .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-        Divider()
-
-        VStack(spacing: 6) {
-          detailMetadataRow("Kind", value: file.isDirectory ? "Folder" : "File")
-          detailMetadataRow("Location", value: file.parentPath)
-          if let modificationDate = file.modificationDate {
-            detailMetadataRow(
-              "Modified",
-              value: modificationDate.formatted(date: .abbreviated, time: .shortened)
-            )
-          }
-        }
-      }
-      .padding(14)
-      .background(.black.opacity(0.08))
-    }
-  }
-
-  private func detailMetadataRow(_ label: String, value: String) -> some View {
-    HStack(spacing: 12) {
-      Text(label)
-        .font(.system(size: 11.5))
-        .foregroundStyle(.secondary)
-
-      Spacer(minLength: 8)
-
-      Text(value)
-        .font(.system(size: 11.5, weight: .medium))
-        .foregroundStyle(.primary.opacity(0.85))
-        .lineLimit(1)
-        .truncationMode(.middle)
     }
   }
 

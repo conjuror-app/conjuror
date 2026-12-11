@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SelectableResultRow<Content: View>: View {
   let isSelected: Bool
-  let layout: LauncherLayout
+  var isDestructive: Bool = false
   let accessibilityLabel: String
   let accessibilityHint: String
   let help: String
@@ -12,25 +12,26 @@ struct SelectableResultRow<Content: View>: View {
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: layout.isCommandBar ? 10 : 8) {
+      HStack(spacing: 9) {
         content()
       }
-      .padding(.horizontal, layout.isCommandBar ? 10 : 7)
-      .frame(height: layout.resultRowHeight)
+      .padding(.horizontal, 10)
+      .frame(height: LauncherLayout.resultRowHeight)
       .contentShape(Rectangle())
       .background {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-        if layout.isCommandBar {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        if isDestructive && isSelected {
           shape
-            .fill(isSelected ? Color.primary.opacity(0.10) : .clear)
+            .fill(Color.red.opacity(0.14))
             .overlay {
-              if isSelected {
-                shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-              }
+              shape.strokeBorder(Color.red.opacity(0.32), lineWidth: 0.5)
             }
-        } else {
+        } else if isSelected {
           shape
-            .fill(isSelected ? Color.accentColor.opacity(0.14) : .clear)
+            .fill(Color.primary.opacity(0.11))
+            .overlay {
+              shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
+            }
         }
       }
     }
@@ -45,35 +46,93 @@ struct SelectableResultRow<Content: View>: View {
   }
 }
 
-struct CommandBarBadge: View {
-  let text: String
-  var design: Font.Design = .monospaced
+struct InlineActionPill: View {
+  let title: String
+  var isDestructive: Bool = false
 
   var body: some View {
-    Text(text)
-      .font(.system(size: 10.5, weight: .medium, design: design))
-      .foregroundStyle(.secondary)
-      .lineLimit(1)
-      .padding(.horizontal, 6)
-      .padding(.vertical, 2)
-      .background(
-        .primary.opacity(0.07),
-        in: RoundedRectangle(cornerRadius: 5, style: .continuous)
-      )
-      .overlay {
-        RoundedRectangle(cornerRadius: 5, style: .continuous)
-          .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
-      }
+    HStack(spacing: 4) {
+      Text(title)
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+        .lineLimit(1)
+
+      Text("↵")
+        .font(.system(size: 10.5, weight: .medium, design: .rounded))
+        .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+        .accessibilityHidden(true)
+    }
+    .padding(.horizontal, 8)
+    .frame(height: 22)
+    .background(
+      isDestructive ? Color.red.opacity(0.16) : Color.primary.opacity(0.09),
+      in: Capsule()
+    )
   }
 }
 
-struct CommandBarIconBadge: View {
+struct InlineSecondaryHint: View {
+  let keys: String
+  var title: String? = nil
+
+  var body: some View {
+    HStack(spacing: 4) {
+      InlineKeycap(keys)
+
+      if let title {
+        Text(title)
+          .font(.system(size: 11, weight: .regular))
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
+      }
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+struct InlineKeycap: View {
+  let symbol: String
+
+  init(_ symbol: String) {
+    self.symbol = symbol
+  }
+
+  var body: some View {
+    Text(symbol)
+      .font(.system(size: 10, weight: .medium, design: .rounded))
+      .foregroundStyle(.secondary)
+      .padding(.horizontal, 5)
+      .frame(minWidth: 18, minHeight: 18)
+      .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+      .accessibilityHidden(true)
+  }
+}
+
+struct InlineAliasTag: View {
+  let text: String
+
+  var body: some View {
+    Text(text)
+      .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+      .foregroundStyle(.secondary)
+      .lineLimit(1)
+      .padding(.horizontal, 6)
+      .padding(.vertical, 1.5)
+      .background(
+        .primary.opacity(0.08),
+        in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+      )
+      .accessibilityHidden(true)
+  }
+}
+
+struct LauncherIconBadge: View {
   let systemImage: String
-  let size: CGFloat
-  var fontSize: CGFloat = 12
-  var foreground: Color = .primary.opacity(0.85)
+  var size: CGFloat = LauncherLayout.resultIconSize
+  var fontSize: CGFloat = 11.5
+  var foreground: Color = .secondary
   var background: Color = .primary.opacity(0.08)
-  var border: Color = .primary.opacity(0.08)
+  var border: Color = .primary.opacity(0.10)
 
   var body: some View {
     Image(systemName: systemImage)
