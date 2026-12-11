@@ -408,6 +408,7 @@
             { "path": "Conjuror.entitlements" },
             { "path": "Conjuror.icon", "target-membership": [ "Conjuror/resources" ] },
             { "path": "EmojiCatalog.data", "target-membership": [ "Conjuror/resources" ] },
+            { "path": "MenuBar.xcassets", "target-membership": [ "Conjuror/resources" ] },
           ],
         }, {
           "kind": "group",

@@ -1,115 +1,60 @@
 {
-  "fill-specializations" : [
+  "fill": {
+    "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+  },
+  "groups": [
     {
-      "value" : "system-light"
-    },
-    {
-      "appearance" : "dark",
-      "value" : "system-dark"
-    }
-  ],
-  "groups" : [
-    {
-      "layers" : [
+      "name": "Familiar",
+      "layers": [
         {
-          "glass" : false,
-          "hidden" : false,
-          "image-name" : "03-spark.png",
-          "name" : "03-spark"
-        }
-      ],
-      "name" : "03 Spark",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
-      }
-    },
-    {
-      "layers" : [
-        {
-          "glass" : false,
-          "image-name" : "02-wand.png",
-          "name" : "02-wand"
-        }
-      ],
-      "name" : "02 Wand",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
-      }
-    },
-    {
-      "layers" : [
-        {
-          "glass" : false,
-          "image-name" : "01-c.png",
-          "name" : "01-c"
-        }
-      ],
-      "name" : "01 C",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
-      }
-    },
-    {
-      "layers" : [
-        {
-          "glass" : false,
-          "image-name" : "00-curtain-default.png",
-          "name" : "00-curtain-default",
-          "opacity-specializations" : [
-            {
-              "value" : 1
-            },
-            {
-              "appearance" : "dark",
-              "value" : 0
-            }
-          ]
+          "name": "Familiar",
+          "image-name": "Familiar.png",
+          "glass": false
         },
         {
-          "glass" : false,
-          "image-name" : "00-curtain-dark.png",
-          "name" : "00-curtain-dark",
-          "opacity-specializations" : [
+          "name": "Lavender outline",
+          "image-name": "Outline.svg",
+          "glass": false,
+          "opacity-specializations": [
             {
-              "value" : 0
+              "value": 0.86
             },
             {
-              "appearance" : "dark",
-              "value" : 1
+              "appearance": "dark",
+              "value": 0.86
             }
           ]
         }
       ],
-      "name" : "00 Curtain Background",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "Sparks",
+      "layers": [
+        {
+          "name": "Sparks",
+          "image-name": "Sparks.png",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
       }
     }
   ],
-  "supported-platforms" : {
-    "circles" : [
-      "watchOS"
-    ],
-    "squares" : "shared"
+  "supported-platforms": {
+    "squares": "shared"
   }
 }
