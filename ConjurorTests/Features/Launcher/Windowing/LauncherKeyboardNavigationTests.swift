@@ -13,6 +13,23 @@ struct LauncherKeyboardNavigationTests {
     #expect(LauncherKeyboardNavigation.relevantModifiers([.command, .option]) != .command)
   }
 
+  @Test("Tab cycles forward and Shift-Tab cycles backward")
+  func testModeCycleDirection() {
+    let tab = UInt16(kVK_Tab)
+    #expect(LauncherKeyboardNavigation.modeCycleDirection(keyCode: tab, modifiers: []) == .forward)
+    #expect(
+      LauncherKeyboardNavigation.modeCycleDirection(keyCode: tab, modifiers: .shift) == .backward
+    )
+    #expect(
+      LauncherKeyboardNavigation.modeCycleDirection(
+        keyCode: tab,
+        modifiers: [.shift, .capsLock]
+      ) == .backward
+    )
+    #expect(LauncherKeyboardNavigation.modeCycleDirection(keyCode: tab, modifiers: .control) == nil)
+    #expect(LauncherKeyboardNavigation.modeCycleDirection(keyCode: tab, modifiers: .command) == nil)
+  }
+
   @Test("Held Return or Enter repeats are ignored, but a new press is not")
   func testRepeatedSubmit() {
     #expect(

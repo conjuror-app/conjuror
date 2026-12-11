@@ -14,8 +14,22 @@ enum LauncherKeyboardNavigation {
     modifiers.intersection(conflictingModifiers)
   }
 
-  static func cyclesMode(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
-    Int(keyCode) == kVK_Tab && relevantModifiers(modifiers).isEmpty
+  enum ModeCycleDirection: Equatable {
+    case forward
+    case backward
+  }
+
+  static func modeCycleDirection(
+    keyCode: UInt16,
+    modifiers: NSEvent.ModifierFlags
+  ) -> ModeCycleDirection? {
+    guard Int(keyCode) == kVK_Tab else { return nil }
+
+    switch relevantModifiers(modifiers) {
+    case []: return .forward
+    case .shift: return .backward
+    default: return nil
+    }
   }
 
   static func revealsSelection(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {

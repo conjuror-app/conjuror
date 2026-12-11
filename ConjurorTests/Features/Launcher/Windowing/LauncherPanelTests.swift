@@ -8,17 +8,18 @@ import Testing
 @Suite("Launcher Panel")
 struct LauncherPanelTests {
   @MainActor
-  @Test("The panel routes unmodified Tab to mode cycling")
+  @Test("The panel routes Tab and Shift-Tab to forward and backward mode cycling")
   func testTabCyclesMode() {
     let panel = makePanel()
     defer { panel.close() }
-    var cycleCount = 0
-    panel.onCycleMode = { cycleCount += 1 }
+    var directions: [LauncherKeyboardNavigation.ModeCycleDirection] = []
+    panel.onCycleMode = { directions.append($0) }
 
     panel.sendEvent(keyEvent("\t", keyCode: UInt16(kVK_Tab)))
+    panel.sendEvent(keyEvent("\t", keyCode: UInt16(kVK_Tab), modifiers: .shift))
     panel.sendEvent(keyEvent("\t", keyCode: UInt16(kVK_Tab), modifiers: .control))
 
-    #expect(cycleCount == 1)
+    #expect(directions == [.forward, .backward])
   }
 
   @MainActor
