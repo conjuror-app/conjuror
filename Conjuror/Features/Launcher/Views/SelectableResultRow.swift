@@ -1,20 +1,11 @@
 import SwiftUI
 
-struct SelectableResultRow<Content: View>: View {
+struct ResultRowSurface: ViewModifier {
   let isSelected: Bool
   var isDestructive: Bool = false
-  let accessibilityLabel: String
-  let accessibilityHint: String
-  let help: String
-  let action: () -> Void
-  let onHover: () -> Void
-  @ViewBuilder let content: () -> Content
 
-  var body: some View {
-    Button(action: action) {
-      HStack(spacing: 9) {
-        content()
-      }
+  func body(content: Content) -> some View {
+    content
       .padding(.horizontal, 10)
       .frame(height: LauncherLayout.resultRowHeight)
       .contentShape(Rectangle())
@@ -34,6 +25,25 @@ struct SelectableResultRow<Content: View>: View {
             }
         }
       }
+  }
+}
+
+struct SelectableResultRow<Content: View>: View {
+  let isSelected: Bool
+  var isDestructive: Bool = false
+  let accessibilityLabel: String
+  let accessibilityHint: String
+  let help: String
+  let action: () -> Void
+  let onHover: () -> Void
+  @ViewBuilder let content: () -> Content
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 9) {
+        content()
+      }
+      .modifier(ResultRowSurface(isSelected: isSelected, isDestructive: isDestructive))
     }
     .buttonStyle(.plain)
     .accessibilityLabel(accessibilityLabel)
@@ -90,7 +100,7 @@ struct InlineSecondaryHint: View {
   }
 }
 
-struct InlineKeycap: View {
+private struct InlineKeycap: View {
   let symbol: String
 
   init(_ symbol: String) {
@@ -128,17 +138,15 @@ struct InlineAliasTag: View {
 
 struct LauncherIconBadge: View {
   let systemImage: String
-  var size: CGFloat = LauncherLayout.resultIconSize
-  var fontSize: CGFloat = 11.5
   var foreground: Color = .secondary
   var background: Color = .primary.opacity(0.08)
   var border: Color = .primary.opacity(0.10)
 
   var body: some View {
     Image(systemName: systemImage)
-      .font(.system(size: fontSize, weight: .medium))
+      .font(.system(size: 11.5, weight: .medium))
       .foregroundStyle(foreground)
-      .frame(width: size, height: size)
+      .frame(width: LauncherLayout.resultIconSize, height: LauncherLayout.resultIconSize)
       .background(
         background,
         in: RoundedRectangle(cornerRadius: 6, style: .continuous)
