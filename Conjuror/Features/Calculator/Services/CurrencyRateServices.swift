@@ -2,8 +2,10 @@ import Foundation
 
 struct CurrencyRateCache {
   static func defaultURL() -> URL {
-    let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-      .appendingPathComponent(Bundle.main.bundleIdentifier ?? "Conjuror", isDirectory: true)
+    let directory =
+      AppDirectories.caches()
+      ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("Conjuror", isDirectory: true)
     return directory.appendingPathComponent("currency-rates.json")
   }
 

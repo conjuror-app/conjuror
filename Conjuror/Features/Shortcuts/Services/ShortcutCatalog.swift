@@ -1,33 +1,37 @@
 import Foundation
 
 struct ShortcutCatalog: ShortcutCatalogLoading {
-  private static let cacheURL: URL? = {
-    guard
-      let applicationSupportURL = FileManager.default.urls(
-        for: .applicationSupportDirectory,
-        in: .userDomainMask
-      ).first
-    else { return nil }
+  static func defaultCacheURL(
+    fileManager: FileManager = .default,
+    bundleIdentifier: String? = Bundle.main.bundleIdentifier
+  ) -> URL? {
+    AppDirectories.applicationSupport(
+      fileManager: fileManager,
+      bundleIdentifier: bundleIdentifier
+    )?
+    .appendingPathComponent("Shortcuts-v2.json", isDirectory: false)
+  }
 
-    return
-      applicationSupportURL
-      .appendingPathComponent("Conjuror", isDirectory: true)
-      .appendingPathComponent("Shortcuts-v2.json", isDirectory: false)
-  }()
+  private let cacheURL: URL?
 
-  private static func saveCache(_ shortcuts: [AppleShortcut]) throws {
+  init(cacheURL: URL? = ShortcutCatalog.defaultCacheURL()) {
+    self.cacheURL = cacheURL
+  }
+
+  private static func saveCache(_ shortcuts: [AppleShortcut], to cacheURL: URL?) throws {
     guard let cacheURL else { return }
 
     try FileManager.default.createDirectory(
       at: cacheURL.deletingLastPathComponent(),
-      withIntermediateDirectories: true
+      withIntermediateDirectories: true,
+      attributes: [.posixPermissions: 0o700]
     )
     let data = try JSONEncoder().encode(shortcuts)
     try data.write(to: cacheURL, options: .atomic)
   }
 
   func cachedShortcuts() -> [AppleShortcut]? {
-    guard let cacheURL = Self.cacheURL,
+    guard let cacheURL,
       let data = try? Data(contentsOf: cacheURL),
       let shortcuts = try? JSONDecoder().decode([AppleShortcut].self, from: data)
     else { return nil }
@@ -36,10 +40,11 @@ struct ShortcutCatalog: ShortcutCatalogLoading {
   }
 
   func load() async throws -> [AppleShortcut] {
+    let cacheURL = self.cacheURL
     let loadTask = Task.detached(priority: .userInitiated) {
       let shortcuts = try ShortcutCatalogProcess.loadShortcuts()
       try Task.checkCancellation()
-      try? Self.saveCache(shortcuts)
+      try? Self.saveCache(shortcuts, to: cacheURL)
 
       return shortcuts
     }

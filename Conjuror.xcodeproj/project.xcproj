@@ -421,6 +421,7 @@
               "kind": "group",
               "path": "Persistence",
               "children": [
+                { "path": "AppDirectories.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                 { "path": "RecencyStore.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                 { "path": "UserDefaultsKey.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
               ],
@@ -641,6 +642,7 @@
               "kind": "group",
               "path": "Persistence",
               "children": [
+                { "path": "AppDirectoriesTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
                 { "path": "RecencyStoreTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
               ],
             },
