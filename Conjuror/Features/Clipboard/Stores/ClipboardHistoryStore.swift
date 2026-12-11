@@ -5,10 +5,15 @@ import Foundation
 final class ClipboardHistoryStore: ObservableObject {
   static let maximumItemCount = 1_000
 
-  static func defaultURL() -> URL {
-    FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-      .appendingPathComponent(Bundle.main.bundleIdentifier ?? "Conjuror", isDirectory: true)
-      .appendingPathComponent("clipboard-history.json")
+  static func defaultURL(
+    fileManager: FileManager = .default,
+    bundleIdentifier: String? = Bundle.main.bundleIdentifier
+  ) -> URL? {
+    AppDirectories.applicationSupport(
+      fileManager: fileManager,
+      bundleIdentifier: bundleIdentifier
+    )?
+    .appendingPathComponent("clipboard-history.json", isDirectory: false)
   }
 
   @Published private(set) var items: [ClipboardItem]
