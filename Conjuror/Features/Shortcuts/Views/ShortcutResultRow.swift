@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ShortcutResultRow: View {
   let shortcut: AppleShortcut
-  let layout: LauncherLayout
   let isSelected: Bool
   let onHover: () -> Void
   let onRun: () -> Void
@@ -10,7 +9,6 @@ struct ShortcutResultRow: View {
   var body: some View {
     SelectableResultRow(
       isSelected: isSelected,
-      layout: layout,
       accessibilityLabel: shortcut.name,
       accessibilityHint: "Runs the shortcut",
       help: "Run \(shortcut.name)",
@@ -20,17 +18,14 @@ struct ShortcutResultRow: View {
       shortcutIcon
 
       Text(shortcut.name)
-        .font(.system(size: layout.resultFontSize, weight: .medium))
+        .font(.system(size: LauncherLayout.resultFontSize, weight: .medium))
         .foregroundStyle(.primary)
         .lineLimit(1)
 
-      Spacer()
+      Spacer(minLength: 8)
 
-      if layout.isCommandBar {
-        Text("Shortcut")
-          .font(.system(size: 12))
-          .foregroundStyle(.tertiary)
-          .lineLimit(1)
+      if isSelected {
+        InlineActionPill(title: "Run")
       }
     }
   }
@@ -42,20 +37,14 @@ struct ShortcutResultRow: View {
       Image(nsImage: icon)
         .resizable()
         .interpolation(.high)
-        .frame(width: layout.resultIconSize, height: layout.resultIconSize)
-    } else if layout.isCommandBar {
-      CommandBarIconBadge(
+        .frame(width: LauncherLayout.resultIconSize, height: LauncherLayout.resultIconSize)
+    } else {
+      LauncherIconBadge(
         systemImage: "square.stack.3d.up.fill",
-        size: layout.resultIconSize,
         foreground: .purple,
         background: Color.purple.opacity(0.15),
         border: Color.purple.opacity(0.25)
       )
-    } else {
-      Image(systemName: "square.stack.3d.up.fill")
-        .font(.system(size: layout.shortcutSymbolSize, weight: .medium))
-        .foregroundStyle(.purple)
-        .frame(width: layout.resultIconSize, height: layout.resultIconSize)
     }
   }
 }

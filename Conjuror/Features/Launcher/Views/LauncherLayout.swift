@@ -1,118 +1,57 @@
 import CoreGraphics
 
-struct LauncherLayout {
+enum LauncherLayout {
   static let width: CGFloat = 540
-  static let commandBarWidth: CGFloat = 660
-  static let emojiColumnCount = 9
-  static let emojiRowSpacing: CGFloat = 2
-  static let emojiRecentHeaderHeight: CGFloat = 16
+  static let cornerRadius: CGFloat = 20
   static let windowMargin: CGFloat = 8
   static let searchFieldHeight: CGFloat = 38
-  static let resultSpacing: CGFloat = 1
-  static let resultsVerticalPadding: CGFloat = 4
-  static let footerContentHeight: CGFloat = 28
-  static let commandBarFooterContentHeight: CGFloat = 38
+  static let searchTopPadding: CGFloat = 4
+  static let searchBottomPadding: CGFloat = 4
+  static let searchHeight: CGFloat = searchFieldHeight + searchTopPadding + searchBottomPadding
+  static let collapsedHeight: CGFloat = searchHeight
+  static let collapsedCornerRadius: CGFloat = collapsedHeight / 2
+  static let resultRowHeight: CGFloat = 36
+  static let resultSpacing: CGFloat = 2
+  static let resultsVerticalPadding: CGFloat = 6
+  static let resultIconSize: CGFloat = 22
+  static let resultFontSize: CGFloat = 13.5
+  static let fileIconSize: CGFloat = 22
+  static let shortcutSymbolSize: CGFloat = 15
+  static let calculatorCardHeight: CGFloat = 62
+  static let splitDetailHeight: CGFloat = 256
+  static let splitListWidth: CGFloat = 230
+  static let emojiColumnCount = 9
+  static let emojiRowHeight: CGFloat = 40
+  static let emojiFontSize: CGFloat = 24
+  static let emojiRowSpacing: CGFloat = 3
+  static let emojiRecentHeaderHeight: CGFloat = 16
+  static let emojiInlineBarHeight: CGFloat = 34
   static let statusHeight: CGFloat = 26
-  static let calculatorCardHeight: CGFloat = 86
-  static let sectionHeaderHeight: CGFloat = 24
-  static let splitDetailHeight: CGFloat = 276
-  static let splitListWidth: CGFloat = 256
 
   private static let dividerHeight: CGFloat = 1
 
-  static func windowSize(width: CGFloat, contentHeight: CGFloat) -> CGSize {
+  static func windowSize(contentHeight: CGFloat) -> CGSize {
     CGSize(
       width: width + windowMargin * 2,
       height: contentHeight + windowMargin * 2
     )
   }
 
-  let appearance: LauncherAppearance
-
-  var isCommandBar: Bool { appearance == .commandBar }
-  var isStandard: Bool { appearance == .standard }
-  var width: CGFloat { isCommandBar ? Self.commandBarWidth : Self.width }
-  var cornerRadius: CGFloat { isCommandBar ? 12 : 16 }
-  var searchFieldHeight: CGFloat { isCommandBar ? 44 : Self.searchFieldHeight }
-  var searchTopPadding: CGFloat {
-    switch appearance {
-    case .minimal: 4
-    case .standard: 8
-    case .commandBar: 4
-    }
-  }
-  var searchBottomPadding: CGFloat {
-    switch appearance {
-    case .minimal: 2
-    case .standard: 6
-    case .commandBar: 4
-    }
-  }
-  var searchHeight: CGFloat {
-    searchFieldHeight + searchTopPadding + searchBottomPadding
-  }
-  var collapsedHeight: CGFloat { searchHeight + 2 }
-  var resultRowHeight: CGFloat {
-    switch appearance {
-    case .minimal: 32
-    case .standard: 40
-    case .commandBar: 38
-    }
-  }
-  var resultIconSize: CGFloat { isStandard ? 26 : 22 }
-  var resultFontSize: CGFloat {
-    switch appearance {
-    case .minimal: 13
-    case .standard: 14
-    case .commandBar: 13.5
-    }
-  }
-  var fileIconSize: CGFloat { isStandard ? 30 : 22 }
-  var shortcutSymbolSize: CGFloat {
-    switch appearance {
-    case .minimal: 15
-    case .standard: 17
-    case .commandBar: 14
-    }
-  }
-  var calculatorSymbolSize: CGFloat { isStandard ? 22 : 18 }
-  var emojiRowHeight: CGFloat {
-    switch appearance {
-    case .minimal: 36
-    case .standard: 42
-    case .commandBar: 40
-    }
-  }
-  var emojiFontSize: CGFloat {
-    switch appearance {
-    case .minimal: 23
-    case .standard: 27
-    case .commandBar: 26
-    }
-  }
-  var footerContentHeight: CGFloat {
-    isCommandBar ? Self.commandBarFooterContentHeight : Self.footerContentHeight
-  }
-  var showsFooter: Bool { appearance != .minimal }
-
-  func windowSize(contentHeight: CGFloat) -> CGSize {
-    Self.windowSize(width: width, contentHeight: contentHeight)
-  }
-
-  func emojiExpandedHeight(
+  static func emojiExpandedHeight(
     itemCount: Int,
     hasRecentHeader: Bool,
     hasHotKeyError: Bool,
     maximumVisibleResults: Int
   ) -> CGFloat {
-    let rowCount = (itemCount + Self.emojiColumnCount - 1) / Self.emojiColumnCount
+    let rowCount = (itemCount + emojiColumnCount - 1) / emojiColumnCount
     let headerHeight =
-      hasRecentHeader ? Self.emojiRecentHeaderHeight + Self.resultSpacing : 0
+      hasRecentHeader ? emojiRecentHeaderHeight + resultSpacing : 0
+    let inlineBarHeight = itemCount > 0 ? emojiInlineBarHeight + resultSpacing : 0
     return expandedHeight(
       resultCount: rowCount,
       resultRowHeight: emojiRowHeight,
-      resultSpacing: Self.emojiRowSpacing,
-      resultsHeaderHeight: headerHeight,
+      resultSpacing: emojiRowSpacing,
+      resultsHeaderHeight: headerHeight + inlineBarHeight,
       hasCatalogError: false,
       hasHotKeyError: hasHotKeyError,
       hasLaunchError: false,
@@ -120,10 +59,10 @@ struct LauncherLayout {
     )
   }
 
-  func expandedHeight(
+  static func expandedHeight(
     resultCount: Int,
-    resultRowHeight: CGFloat? = nil,
-    resultSpacing: CGFloat = Self.resultSpacing,
+    resultRowHeight: CGFloat = resultRowHeight,
+    resultSpacing: CGFloat = resultSpacing,
     resultsHeaderHeight: CGFloat = 0,
     extraResultsHeight: CGFloat = 0,
     usesSplitDetail: Bool = false,
@@ -138,27 +77,23 @@ struct LauncherLayout {
     } else if resultCount == 0 {
       resultsHeight = 72
     } else if usesSplitDetail {
-      resultsHeight = Self.splitDetailHeight
+      resultsHeight = splitDetailHeight
     } else {
       let visibleResultCount = min(resultCount, maximumVisibleResults)
       resultsHeight =
-        Self.resultsVerticalPadding * 2
+        resultsVerticalPadding * 2
         + resultsHeaderHeight
         + extraResultsHeight
-        + CGFloat(visibleResultCount) * (resultRowHeight ?? self.resultRowHeight)
+        + CGFloat(visibleResultCount) * resultRowHeight
         + CGFloat(max(visibleResultCount - 1, 0)) * resultSpacing
     }
 
     let statusHeight: CGFloat = hasHotKeyError ? Self.statusHeight : 0
-    let footerHeight: CGFloat =
-      showsFooter && resultCount > 0 && !hasCatalogError
-      ? footerContentHeight + Self.dividerHeight : 0
     let launchErrorHeight: CGFloat = hasLaunchError ? Self.statusHeight : 0
     return searchHeight
-      + Self.dividerHeight
+      + dividerHeight
       + statusHeight
       + resultsHeight
-      + footerHeight
       + launchErrorHeight
   }
 }

@@ -189,7 +189,6 @@
                   "path": "Models",
                   "children": [
                     { "path": "ApplicationSearchResult.swift", "target-membership": [ "Conjuror/compile-sources" ] },
-                    { "path": "LauncherAppearance.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherMode.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
                 }, {
