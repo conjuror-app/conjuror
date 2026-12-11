@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0 alpha (23)
+
+- The Familiar cat is Conjuror’s new app icon in both light and dark appearances. A matching cat replaces the wand in the menu bar.
+
 ## 1.0 alpha (22)
 
 - Simplified the launcher into a single Liquid Glass layout with a fixed width, a frosted collapsed capsule, and no custom border or appearance settings.
