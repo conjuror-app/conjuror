@@ -16,7 +16,7 @@ struct LauncherView: View {
         ),
         mode: store.mode,
         layout: layout,
-        iconColor: accentColor,
+        iconColor: .accentColor,
         onOpenSelected: store.openSelectedResult,
         onCycleMode: store.cycleMode,
         onReturnToRoot: store.returnToApplications,
@@ -60,13 +60,7 @@ struct LauncherView: View {
       height: contentHeight,
       alignment: .top
     )
-    .modifier(
-      LauncherSurfaceModifier(
-        appearance: settingsStore.launcherAppearance,
-        borderStyle: settingsStore.launcherBorderStyle,
-        customBorderColor: settingsStore.launcherCustomBorderColor
-      )
-    )
+    .modifier(LauncherSurfaceModifier(appearance: settingsStore.launcherAppearance))
     .padding(LauncherLayout.windowMargin)
     .onChange(of: contentHeight) {
       onHeightChange(contentHeight)
@@ -126,13 +120,6 @@ struct LauncherView: View {
       hasHotKeyError: hotKeyStore.registrationErrorMessage != nil,
       hasLaunchError: store.actionErrorMessage != nil || store.pendingConfirmation != nil,
       maximumVisibleResults: settingsStore.maximumVisibleResults
-    )
-  }
-
-  private var accentColor: Color {
-    LauncherAccentColor.color(
-      for: settingsStore.launcherBorderStyle,
-      customBorderColor: settingsStore.launcherCustomBorderColor
     )
   }
 
@@ -199,7 +186,7 @@ struct LauncherView: View {
             .foregroundStyle(.white)
             .frame(width: 18, height: 18)
             .background(
-              accentColor == .secondary ? Color.accentColor : accentColor,
+              Color.accentColor,
               in: RoundedRectangle(cornerRadius: 5, style: .continuous)
             )
 

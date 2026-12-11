@@ -20,9 +20,7 @@ struct SettingsStoreTests {
     #expect(store.isShortcutsModeEnabled)
     #expect(store.showsSystemSettingsItems)
     #expect(store.excludedApplications.isEmpty)
-    #expect(store.launcherBorderStyle == .cyan)
     #expect(store.launcherAppearance == .standard)
-    #expect(store.launcherCustomBorderColor == .default)
   }
 
   @Test("Updated settings persist")
@@ -42,9 +40,7 @@ struct SettingsStoreTests {
     store.setEmojiModeEnabled(false)
     store.setShortcutsModeEnabled(false)
     store.setShowsSystemSettingsItems(false)
-    store.setLauncherBorderStyle(.custom)
     store.setLauncherAppearance(.minimal)
-    store.setLauncherCustomBorderColor(LauncherBorderColor(red: 0.1, green: 0.2, blue: 0.3))
 
     let reloadedStore = SettingsStore(userDefaults: userDefaults)
     #expect(reloadedStore.hotKeyConfiguration == hotKey)
@@ -54,15 +50,10 @@ struct SettingsStoreTests {
     #expect(!reloadedStore.isEmojiModeEnabled)
     #expect(!reloadedStore.isShortcutsModeEnabled)
     #expect(!reloadedStore.showsSystemSettingsItems)
-    #expect(reloadedStore.launcherBorderStyle == .custom)
     #expect(reloadedStore.launcherAppearance == .minimal)
 
     reloadedStore.setLauncherAppearance(.commandBar)
     #expect(SettingsStore(userDefaults: userDefaults).launcherAppearance == .commandBar)
-    #expect(
-      reloadedStore.launcherCustomBorderColor
-        == LauncherBorderColor(red: 0.1, green: 0.2, blue: 0.3)
-    )
   }
 
   @Test("App exclusions persist, deduplicate, and can be removed after the app disappears")
