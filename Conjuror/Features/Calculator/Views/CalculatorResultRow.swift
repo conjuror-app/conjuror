@@ -27,11 +27,14 @@ struct CalculatorResultRow: View {
         InlineActionPill(title: "Copy")
           .opacity(isSelected ? 1 : 0.65)
       }
-      .padding(.horizontal, 10)
+      .padding(.horizontal, LauncherLayout.resultHorizontalPadding)
       .frame(height: LauncherLayout.calculatorCardHeight)
       .contentShape(Rectangle())
       .background {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let shape = RoundedRectangle(
+          cornerRadius: LauncherLayout.resultCornerRadius,
+          style: .circular
+        )
         shape
           .fill(Color.primary.opacity(isSelected ? 0.11 : 0.04))
           .overlay {

@@ -2,17 +2,19 @@ import CoreGraphics
 
 enum LauncherLayout {
   static let width: CGFloat = 540
-  static let cornerRadius: CGFloat = 20
   static let windowMargin: CGFloat = 8
+  static let contentHorizontalPadding: CGFloat = 18
   static let searchFieldHeight: CGFloat = 38
   static let searchTopPadding: CGFloat = 4
   static let searchBottomPadding: CGFloat = 4
   static let searchHeight: CGFloat = searchFieldHeight + searchTopPadding + searchBottomPadding
   static let collapsedHeight: CGFloat = searchHeight
-  static let collapsedCornerRadius: CGFloat = collapsedHeight / 2
+  static let cornerRadius: CGFloat = collapsedHeight / 2
   static let resultRowHeight: CGFloat = 36
   static let resultSpacing: CGFloat = 2
-  static let resultsVerticalPadding: CGFloat = 6
+  static let resultsPadding: CGFloat = 6
+  static let resultCornerRadius = cornerRadius - resultsPadding
+  static let resultHorizontalPadding = contentHorizontalPadding - resultsPadding
   static let resultIconSize: CGFloat = 22
   static let resultFontSize: CGFloat = 13.5
   static let calculatorCardHeight: CGFloat = 62
@@ -79,7 +81,7 @@ enum LauncherLayout {
     } else {
       let visibleResultCount = min(resultCount, maximumVisibleResults)
       resultsHeight =
-        resultsVerticalPadding * 2
+        resultsPadding * 2
         + resultsHeaderHeight
         + extraResultsHeight
         + CGFloat(visibleResultCount) * resultRowHeight

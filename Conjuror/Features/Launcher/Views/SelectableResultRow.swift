@@ -6,11 +6,14 @@ struct ResultRowSurface: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .padding(.horizontal, 10)
+      .padding(.horizontal, LauncherLayout.resultHorizontalPadding)
       .frame(height: LauncherLayout.resultRowHeight)
       .contentShape(Rectangle())
       .background {
-        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        let shape = RoundedRectangle(
+          cornerRadius: LauncherLayout.resultCornerRadius,
+          style: .circular
+        )
         if isDestructive && isSelected {
           shape
             .fill(Color.red.opacity(0.14))
