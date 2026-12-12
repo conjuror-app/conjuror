@@ -19,13 +19,13 @@ struct LauncherView: View {
         onCycleMode: { store.cycleMode() },
         focusRequest: store.focusRequest
       )
-      .padding(.horizontal, 18)
+      .padding(.horizontal, LauncherLayout.contentHorizontalPadding)
       .padding(.top, LauncherLayout.searchTopPadding)
       .padding(.bottom, LauncherLayout.searchBottomPadding)
 
       if isExpanded {
         Divider()
-          .padding(.horizontal, usesSplitDetail ? 0 : 18)
+          .padding(.horizontal, usesSplitDetail ? 0 : LauncherLayout.contentHorizontalPadding)
 
         if let hotKeyErrorMessage = hotKeyStore.registrationErrorMessage {
           statusMessage(
@@ -49,7 +49,7 @@ struct LauncherView: View {
       height: contentHeight,
       alignment: .top
     )
-    .modifier(LauncherSurfaceModifier(isExpanded: isExpanded))
+    .modifier(LauncherSurfaceModifier())
     .padding(LauncherLayout.windowMargin)
     .onChange(of: contentHeight) {
       onHeightChange(contentHeight)

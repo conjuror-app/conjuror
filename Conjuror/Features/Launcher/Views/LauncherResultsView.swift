@@ -137,7 +137,7 @@ struct LauncherResultsView: View {
       emptyState(systemImage: "magnifyingglass", message: "No matches")
     } else {
       VStack(spacing: 0) {
-        resultsScrollView {
+        resultsScrollView(horizontalPadding: 8) {
           if store.query.isEmpty, !store.recentEmoji.isEmpty {
             Text("Recently Used")
               .font(.caption)
@@ -292,6 +292,7 @@ struct LauncherResultsView: View {
   }
 
   private func resultsScrollView<Content: View>(
+    horizontalPadding: CGFloat = LauncherLayout.resultsPadding,
     @ViewBuilder content: @escaping () -> Content
   ) -> some View {
     ScrollViewReader { proxy in
@@ -299,8 +300,8 @@ struct LauncherResultsView: View {
         LazyVStack(spacing: LauncherLayout.resultSpacing) {
           content()
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, LauncherLayout.resultsVerticalPadding)
+        .padding(.horizontal, horizontalPadding)
+        .padding(.vertical, LauncherLayout.resultsPadding)
       }
       .scrollIndicators(.hidden)
       .onChange(of: store.selectionScrollRequest) {
