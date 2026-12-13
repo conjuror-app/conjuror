@@ -50,6 +50,57 @@ struct SettingsStoreTests {
     #expect(!reloadedStore.showsSystemSettingsItems)
   }
 
+  @Test("System mode starts from the earlier apps search choice for system commands")
+  func testSystemModeMigration() {
+    #expect(SettingsStore(userDefaults: makeTestUserDefaults()).isEnabled(.systemCommands))
+
+    let userDefaults = makeTestUserDefaults()
+    userDefaults.set(false, forKey: "settings.showsSystemCommands")
+    let store = SettingsStore(userDefaults: userDefaults)
+    #expect(!store.isEnabled(.systemCommands))
+    #expect(!store.showsSystemCommands)
+
+    store.setShowsSystemCommands(true)
+    #expect(!SettingsStore(userDefaults: userDefaults).isEnabled(.systemCommands))
+  }
+
+  @Test("Running and System hotkeys start off and stay off after a reset")
+  func testNewModeHotKeysStartOff() {
+    let userDefaults = makeTestUserDefaults()
+    let store = SettingsStore(userDefaults: userDefaults)
+    #expect(store.hotKeyConfiguration(for: .running) == nil)
+    #expect(store.hotKeyConfiguration(for: .systemCommands) == nil)
+
+    store.setHotKeyConfiguration(HotKeyAction.running.defaultConfiguration, for: .running)
+    #expect(
+      SettingsStore(userDefaults: userDefaults).hotKeyConfiguration(for: .running)
+        == HotKeyAction.running.defaultConfiguration
+    )
+
+    store.resetToDefaults()
+    #expect(SettingsStore(userDefaults: userDefaults).hotKeyConfiguration(for: .running) == nil)
+  }
+
+  @Test("App search sources and mode switches persist")
+  func testResultSettingsPersist() {
+    let userDefaults = makeTestUserDefaults()
+    let store = SettingsStore(userDefaults: userDefaults)
+
+    store.setShowsCalculatorResults(false)
+    store.setShowsQuicklinkKeywordMatches(false)
+    store.setShowsQuicklinkNameMatches(false)
+    store.setRunningModeEnabled(false)
+    store.setSystemCommandsModeEnabled(false)
+    #expect(store.enabledModes == [.applications, .emoji, .files, .shortcuts])
+
+    let reloaded = SettingsStore(userDefaults: userDefaults)
+    #expect(!reloaded.showsCalculatorResults)
+    #expect(!reloaded.showsQuicklinkKeywordMatches)
+    #expect(!reloaded.showsQuicklinkNameMatches)
+    #expect(reloaded.showsSystemCommands)
+    #expect(reloaded.enabledModes == store.enabledModes)
+  }
+
   @Test("App exclusions persist, deduplicate, and can be removed after the app disappears")
   func testApplicationExclusionsPersist() {
     let defaults = makeTestUserDefaults()

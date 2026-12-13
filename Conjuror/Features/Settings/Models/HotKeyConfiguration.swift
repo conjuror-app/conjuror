@@ -30,6 +30,8 @@ enum HotKeyAction: CaseIterable, Hashable {
   case emoji
   case files
   case clipboard
+  case running
+  case systemCommands
 
   var launcherMode: LauncherMode? {
     switch self {
@@ -38,6 +40,17 @@ enum HotKeyAction: CaseIterable, Hashable {
     case .emoji: .emoji
     case .files: .files
     case .clipboard: .clipboard
+    case .running: .running
+    case .systemCommands: .systemCommands
+    }
+  }
+
+  /// The shortcut assigned before the user has changed it. Modes added after the first release
+  /// start without one, so an update doesn't take over keys that other apps may already use.
+  var initialConfiguration: HotKeyConfiguration? {
+    switch self {
+    case .running, .systemCommands: nil
+    case .launcher, .shortcuts, .emoji, .files, .clipboard: defaultConfiguration
     }
   }
 
@@ -67,6 +80,18 @@ enum HotKeyAction: CaseIterable, Hashable {
         keyCode: UInt32(kVK_ANSI_V),
         modifiers: UInt32(optionKey | shiftKey),
         displayName: "⌥⇧ V"
+      )
+    case .running:
+      HotKeyConfiguration(
+        keyCode: UInt32(kVK_ANSI_R),
+        modifiers: UInt32(optionKey | shiftKey),
+        displayName: "⌥⇧ R"
+      )
+    case .systemCommands:
+      HotKeyConfiguration(
+        keyCode: UInt32(kVK_ANSI_S),
+        modifiers: UInt32(optionKey | shiftKey),
+        displayName: "⌥⇧ S"
       )
     }
   }

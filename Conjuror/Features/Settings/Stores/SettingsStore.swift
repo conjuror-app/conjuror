@@ -27,6 +27,17 @@ final class SettingsStore: ObservableObject {
     )
     static let showsSystemSettingsItems = UserDefaultsKey<Bool>("settings.showsSystemSettingsItems")
     static let showsSystemCommands = UserDefaultsKey<Bool>("settings.showsSystemCommands")
+    static let isSystemCommandsModeEnabled = UserDefaultsKey<Bool>(
+      "settings.isSystemCommandsModeEnabled"
+    )
+    static let isRunningModeEnabled = UserDefaultsKey<Bool>("settings.isRunningModeEnabled")
+    static let showsCalculatorResults = UserDefaultsKey<Bool>("settings.showsCalculatorResults")
+    static let showsQuicklinkKeywordMatches = UserDefaultsKey<Bool>(
+      "settings.showsQuicklinkKeywordMatches"
+    )
+    static let showsQuicklinkNameMatches = UserDefaultsKey<Bool>(
+      "settings.showsQuicklinkNameMatches"
+    )
     static let quicklinks = UserDefaultsKey<Data>("settings.quicklinks")
     static let webSearchQuicklinkID = UserDefaultsKey<String>("settings.webSearchQuicklinkID")
     static let applicationCustomizations = UserDefaultsKey<Data>(
@@ -41,6 +52,9 @@ final class SettingsStore: ObservableObject {
         case .emoji: ("settings.emojiHotKey", "settings.optionalHotKeysInitialized")
         case .files: ("settings.filesHotKey", "settings.filesHotKeyInitialized")
         case .clipboard: ("settings.clipboardHotKey", "settings.clipboardHotKeyInitialized")
+        case .running: ("settings.runningHotKey", "settings.runningHotKeyInitialized")
+        case .systemCommands:
+          ("settings.systemCommandsHotKey", "settings.systemCommandsHotKeyInitialized")
         }
 
       return HotKeyKeys(
@@ -90,6 +104,14 @@ final class SettingsStore: ObservableObject {
   @Published private(set) var excludedApplications: [String: String]
   @Published private(set) var showsSystemSettingsItems: Bool
   @Published private(set) var showsSystemCommands: Bool
+  @Published private(set) var isSystemCommandsModeEnabled: Bool
+  @Published private(set) var isRunningModeEnabled: Bool
+  @Published private(set) var showsCalculatorResults: Bool
+  @Published private(set) var showsQuicklinkKeywordMatches: Bool
+  @Published private(set) var showsQuicklinkNameMatches: Bool
+  /// The modes that can be opened. Published after the setting that changed it is stored, so
+  /// subscribers can rely on `isEnabled(_:)` agreeing with the value they receive.
+  @Published private(set) var enabledModes = Set<LauncherMode>()
   @Published private(set) var quicklinks: [Quicklink]
   @Published private(set) var webSearchQuicklinkID: Quicklink.ID?
   @Published private(set) var applicationCustomizations: [String: ApplicationCustomization]
@@ -120,7 +142,7 @@ final class SettingsStore: ObservableObject {
 
       hotKeyConfigurations[action] =
         Self.loadHotKey(from: userDefaults, keys: keys)
-        ?? (isInitialized ? nil : action.defaultConfiguration)
+        ?? (isInitialized ? nil : action.initialConfiguration)
     }
 
     self.hotKeyConfigurations = hotKeyConfigurations
@@ -141,7 +163,20 @@ final class SettingsStore: ObservableObject {
       .flatMap(ClipboardHistoryRetention.init(rawValue:)) ?? .default
     excludedApplications = userDefaults.value(for: Key.excludedApplications) ?? [:]
     showsSystemSettingsItems = userDefaults.value(for: Key.showsSystemSettingsItems) ?? true
-    showsSystemCommands = userDefaults.value(for: Key.showsSystemCommands) ?? true
+    let showsSystemCommands = userDefaults.value(for: Key.showsSystemCommands) ?? true
+    self.showsSystemCommands = showsSystemCommands
+    // System mode used to share the apps search toggle, so it starts from that choice.
+    if let isEnabled = userDefaults.value(for: Key.isSystemCommandsModeEnabled) {
+      isSystemCommandsModeEnabled = isEnabled
+    } else {
+      isSystemCommandsModeEnabled = showsSystemCommands
+      userDefaults.set(showsSystemCommands, for: Key.isSystemCommandsModeEnabled)
+    }
+    isRunningModeEnabled = userDefaults.value(for: Key.isRunningModeEnabled) ?? true
+    showsCalculatorResults = userDefaults.value(for: Key.showsCalculatorResults) ?? true
+    showsQuicklinkKeywordMatches =
+      userDefaults.value(for: Key.showsQuicklinkKeywordMatches) ?? true
+    showsQuicklinkNameMatches = userDefaults.value(for: Key.showsQuicklinkNameMatches) ?? true
     quicklinks =
       userDefaults.value(for: Key.quicklinks)
       .flatMap { try? JSONDecoder().decode([Quicklink].self, from: $0) } ?? Quicklink.builtIns
@@ -152,6 +187,7 @@ final class SettingsStore: ObservableObject {
       userDefaults.value(for: Key.applicationCustomizations)
       .flatMap { try? JSONDecoder().decode([String: ApplicationCustomization].self, from: $0) }
       ?? [:]
+    enabledModes = currentEnabledModes()
 
     for action in uninitializedActions {
       persistHotKey(hotKeyConfigurations[action], for: action)
@@ -164,12 +200,13 @@ final class SettingsStore: ObservableObject {
 
   func isEnabled(_ mode: LauncherMode) -> Bool {
     switch mode {
+    case .applications: true
     case .clipboard: isClipboardHistoryEnabled
     case .emoji: isEmojiModeEnabled
     case .files: isFilesModuleEnabled
+    case .running: isRunningModeEnabled
     case .shortcuts: isShortcutsModeEnabled
-    case .systemCommands: showsSystemCommands
-    case .applications, .running: true
+    case .systemCommands: isSystemCommandsModeEnabled
     }
   }
 
@@ -201,21 +238,25 @@ final class SettingsStore: ObservableObject {
   func setFilesModuleEnabled(_ isEnabled: Bool) {
     isFilesModuleEnabled = isEnabled
     userDefaults.set(isEnabled, for: Key.isFilesModuleEnabled)
+    refreshEnabledModes()
   }
 
   func setEmojiModeEnabled(_ isEnabled: Bool) {
     isEmojiModeEnabled = isEnabled
     userDefaults.set(isEnabled, for: Key.isEmojiModeEnabled)
+    refreshEnabledModes()
   }
 
   func setShortcutsModeEnabled(_ isEnabled: Bool) {
     isShortcutsModeEnabled = isEnabled
     userDefaults.set(isEnabled, for: Key.isShortcutsModeEnabled)
+    refreshEnabledModes()
   }
 
   func setClipboardHistoryEnabled(_ isEnabled: Bool) {
     isClipboardHistoryEnabled = isEnabled
     userDefaults.set(isEnabled, for: Key.isClipboardHistoryEnabled)
+    refreshEnabledModes()
   }
 
   func setClipboardHistoryRetention(_ retention: ClipboardHistoryRetention) {
@@ -311,6 +352,33 @@ final class SettingsStore: ObservableObject {
     userDefaults.set(showsCommands, for: Key.showsSystemCommands)
   }
 
+  func setSystemCommandsModeEnabled(_ isEnabled: Bool) {
+    isSystemCommandsModeEnabled = isEnabled
+    userDefaults.set(isEnabled, for: Key.isSystemCommandsModeEnabled)
+    refreshEnabledModes()
+  }
+
+  func setRunningModeEnabled(_ isEnabled: Bool) {
+    isRunningModeEnabled = isEnabled
+    userDefaults.set(isEnabled, for: Key.isRunningModeEnabled)
+    refreshEnabledModes()
+  }
+
+  func setShowsCalculatorResults(_ showsResults: Bool) {
+    showsCalculatorResults = showsResults
+    userDefaults.set(showsResults, for: Key.showsCalculatorResults)
+  }
+
+  func setShowsQuicklinkKeywordMatches(_ showsMatches: Bool) {
+    showsQuicklinkKeywordMatches = showsMatches
+    userDefaults.set(showsMatches, for: Key.showsQuicklinkKeywordMatches)
+  }
+
+  func setShowsQuicklinkNameMatches(_ showsMatches: Bool) {
+    showsQuicklinkNameMatches = showsMatches
+    userDefaults.set(showsMatches, for: Key.showsQuicklinkNameMatches)
+  }
+
   func saveQuicklink(_ quicklink: Quicklink) -> String? {
     if let error = Quicklink.validationError(for: quicklink, among: quicklinks) { return error }
 
@@ -367,8 +435,18 @@ final class SettingsStore: ObservableObject {
     setPreferredEmojiSkinTone(.default)
 
     for action in HotKeyAction.allCases {
-      setHotKeyConfiguration(action.defaultConfiguration, for: action)
+      setHotKeyConfiguration(action.initialConfiguration, for: action)
     }
+  }
+
+  private func currentEnabledModes() -> Set<LauncherMode> {
+    Set(LauncherMode.allCases.filter(isEnabled))
+  }
+
+  private func refreshEnabledModes() {
+    let modes = currentEnabledModes()
+
+    if enabledModes != modes { enabledModes = modes }
   }
 
   private func setExcludedApplications(_ exclusions: [String: String]) {

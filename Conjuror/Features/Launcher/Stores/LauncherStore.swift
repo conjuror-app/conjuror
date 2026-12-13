@@ -149,8 +149,8 @@ final class LauncherStore: ObservableObject {
   private var excludedApplicationPaths = Set<String>()
   private var applicationAliases = [String: String]()
   private var applicationSettingsSubscription: AnyCancellable?
-  private var showsSystemCommands = true
-  private var systemCommandsSubscription: AnyCancellable?
+  private var applicationSearchOptions = ApplicationSearchOptions()
+  private var applicationSearchSubscription: AnyCancellable?
   private var catalogComposition: CatalogComposition?
   private var quicklinkSubscription: AnyCancellable?
   private var quicklinkMatcher = QuicklinkMatcher(quicklinks: [])
@@ -165,7 +165,6 @@ final class LauncherStore: ObservableObject {
   private var runningApplicationObservation: AnyObject?
   private var clipboardIndex = ClipboardSearchIndex(items: [])
   private var clipboardSubscription: AnyCancellable?
-  private var clipboardSettingsSubscription: AnyCancellable?
   private var modeSettingsSubscription: AnyCancellable?
   @Published private var actionError: ActionError?
 
@@ -283,29 +282,25 @@ final class LauncherStore: ObservableObject {
         reselectApplicationResultIfNeeded()
       }
 
-    systemCommandsSubscription = settingsStore.$showsSystemCommands
-      .sink { [weak self] showsCommands in
-        self?.setShowsSystemCommands(showsCommands)
-      }
+    applicationSearchSubscription = Publishers.CombineLatest4(
+      settingsStore.$showsSystemCommands,
+      settingsStore.$showsCalculatorResults,
+      settingsStore.$showsQuicklinkKeywordMatches,
+      settingsStore.$showsQuicklinkNameMatches
+    )
+    .map(ApplicationSearchOptions.init)
+    .sink { [weak self] options in
+      self?.setApplicationSearchOptions(options)
+    }
 
     clipboardSubscription = clipboardHistory.$items
       .sink { [weak self] items in
         self?.replaceClipboardItems(with: items)
       }
 
-    clipboardSettingsSubscription = settingsStore.$isClipboardHistoryEnabled
-      .sink { [weak self] isEnabled in
-        guard let self, !isEnabled, mode == .clipboard else { return }
-
-        transition(to: .applications)
-      }
-
-    modeSettingsSubscription = settingsStore.$isEmojiModeEnabled
-      .combineLatest(settingsStore.$isShortcutsModeEnabled)
-      .sink { [weak self] isEmojiEnabled, isShortcutsEnabled in
-        guard let self,
-          (mode == .emoji && !isEmojiEnabled) || (mode == .shortcuts && !isShortcutsEnabled)
-        else { return }
+    modeSettingsSubscription = settingsStore.$enabledModes
+      .sink { [weak self] enabledModes in
+        guard let self, !enabledModes.contains(mode) else { return }
 
         transition(to: .applications)
       }
@@ -320,7 +315,7 @@ final class LauncherStore: ObservableObject {
     guard mode == .applications else { return }
 
     let hadCalculatorResult = calculatorResult != nil
-    calculatorResult = calculator.evaluate(query, currencyRates: rates)
+    calculatorResult = evaluateCalculator()
     if hadCalculatorResult != (calculatorResult != nil) {
       reselectApplicationResultIfNeeded()
     }
@@ -830,18 +825,13 @@ final class LauncherStore: ObservableObject {
     }
   }
 
-  private func setShowsSystemCommands(_ showsCommands: Bool) {
-    guard showsCommands != showsSystemCommands else { return }
+  private func setApplicationSearchOptions(_ options: ApplicationSearchOptions) {
+    guard options != applicationSearchOptions else { return }
 
-    showsSystemCommands = showsCommands
+    applicationSearchOptions = options
     catalogComposition = nil
-
-    if mode == .systemCommands, !showsCommands {
-      transition(to: .applications)
-    } else if mode == .applications {
-      refreshApplications()
-      keepSelectionOrSelectFirst()
-    }
+    refreshApplications()
+    reselectApplicationResultIfNeeded()
   }
 
   private func transition(to mode: LauncherMode, query: String? = "") {
@@ -1015,7 +1005,7 @@ final class LauncherStore: ObservableObject {
     let hasQuery = !query.trimmingCharacters(in: .whitespaces).isEmpty
     let composition = CatalogComposition(
       includesSystemSettings: settingsStore.showsSystemSettingsItems && hasQuery,
-      includesSystemCommands: showsSystemCommands && hasQuery
+      includesSystemCommands: applicationSearchOptions.includesSystemCommands && hasQuery
     )
     if catalogComposition != composition {
       var visibleApplications = applications.filter {
@@ -1032,22 +1022,29 @@ final class LauncherStore: ObservableObject {
       catalogComposition = composition
     }
 
-    calculatorResult = calculator.evaluate(query, currencyRates: currencyRates)
+    calculatorResult = evaluateCalculator()
     filteredResults = applicationController.ranked(query: query)
     refreshQuicklinks()
   }
 
+  private func evaluateCalculator() -> CalculatorResult? {
+    guard applicationSearchOptions.includesCalculator else { return nil }
+
+    return calculator.evaluate(query, currencyRates: currencyRates)
+  }
+
   private func refreshQuicklinks() {
-    let keywordMatch = quicklinkMatcher.keywordMatch(for: query)
+    let keywordMatch =
+      applicationSearchOptions.includesQuicklinkKeywords
+      ? quicklinkMatcher.keywordMatch(for: query) : nil
     let keywordID = keywordMatch?.quicklink.id
     let searchText = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
     keywordQuicklinkMatch = keywordMatch
-    filteredQuicklinks = quicklinkMatcher.nameMatches(
-      for: query,
-      recency: quicklinkUses,
-      excluding: keywordID
-    )
+    filteredQuicklinks =
+      applicationSearchOptions.includesQuicklinkNames
+      ? quicklinkMatcher.nameMatches(for: query, recency: quicklinkUses, excluding: keywordID)
+      : []
     webSearchMatch = webSearchQuicklink.flatMap { quicklink in
       guard !searchText.isEmpty, quicklink.id != keywordID else { return nil }
 
@@ -1160,6 +1157,13 @@ final class LauncherStore: ObservableObject {
 
     filteredSystemCommands = systemCommandController.ranked(query: query)
   }
+}
+
+private struct ApplicationSearchOptions: Equatable {
+  var includesSystemCommands = true
+  var includesCalculator = true
+  var includesQuicklinkKeywords = true
+  var includesQuicklinkNames = true
 }
 
 private struct CatalogComposition: Equatable {
