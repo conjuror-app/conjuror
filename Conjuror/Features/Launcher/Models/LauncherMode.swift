@@ -1,4 +1,4 @@
-enum LauncherMode: Equatable, Sendable {
+enum LauncherMode: CaseIterable, Hashable, Sendable {
   case applications
   case clipboard
   case emoji

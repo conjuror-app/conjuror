@@ -90,6 +90,32 @@ extension LauncherStoreTests {
     #expect(store.webSearchMatch == nil)
   }
 
+  @Test("Turning off quicklink keywords keeps the query for web search")
+  func testQuicklinkKeywordsOff() {
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    settings.setShowsQuicklinkKeywordMatches(false)
+    let store = makeStore(settingsStore: settings)
+
+    store.updateQuery("gh swift")
+
+    #expect(store.keywordQuicklinkMatch == nil)
+    #expect(store.webSearchMatch?.argument == "gh swift")
+    #expect(store.selectedResultID == .webSearch)
+  }
+
+  @Test("Turning off quicklink suggestions removes name matches from open results")
+  func testQuicklinkSuggestionsOff() {
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    let store = makeStore(settingsStore: settings)
+    store.updateQuery("wikipedia")
+    #expect(store.filteredQuicklinks.map(\.keyword) == ["wiki"])
+
+    settings.setShowsQuicklinkNameMatches(false)
+
+    #expect(store.filteredQuicklinks.isEmpty)
+    #expect(store.selectedResultID == .webSearch)
+  }
+
   @Test("A failed quicklink open shows an error and keeps the query")
   func testFailedQuicklinkOpen() async {
     let opener = RecordingQuicklinkOpener(error: TestError.launchFailed)

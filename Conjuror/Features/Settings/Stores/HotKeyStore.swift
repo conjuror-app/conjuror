@@ -15,6 +15,8 @@ final class HotKeyStore: ObservableObject {
     case .emoji: "Emoji mode"
     case .files: "Files mode"
     case .clipboard: "Clipboard history"
+    case .running: "Running mode"
+    case .systemCommands: "System mode"
     }
   }
 

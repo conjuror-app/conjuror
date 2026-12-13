@@ -74,7 +74,7 @@ struct LauncherStoreTests {
 
   @Test(
     "A turned-off mode is skipped by its prefix, Tab, and activation",
-    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .files, .systemCommands]
+    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .files, .running, .systemCommands]
   )
   func testDisabledModeIsSkipped(mode: LauncherMode) {
     let settings = settingsWithEveryMode()
@@ -98,7 +98,7 @@ struct LauncherStoreTests {
 
   @Test(
     "Turning an open mode off returns to applications",
-    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .systemCommands]
+    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .running, .systemCommands]
   )
   func testDisablingOpenModeLeavesIt(mode: LauncherMode) {
     let settings = settingsWithEveryMode()
@@ -261,6 +261,25 @@ struct LauncherStoreTests {
     #expect(store.isCalculatorSelected)
   }
 
+  @Test("Turning the calculator off removes its result from open results")
+  func testCalculatorOff() async {
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    let application = application("Pine", id: "dev.example.pine")
+    let store = makeStore(applications: [application], settingsStore: settings)
+    store.loadApplications()
+    await waitForApplications(store)
+    store.query = "pi"
+    #expect(store.isCalculatorSelected)
+
+    settings.setShowsCalculatorResults(false)
+
+    #expect(store.calculatorResult == nil)
+    #expect(store.selectedResultID == .application(application.id))
+
+    store.setCurrencyRates(CurrencyRates(base: "EUR", rates: ["USD": 1.1], fetchedAt: .now))
+    #expect(store.calculatorResult == nil)
+  }
+
   @Test("Arrow navigation moves selection down and up")
   func testArrowSelection() async {
     let applications = [
@@ -321,8 +340,9 @@ struct LauncherStoreTests {
     case .emoji: settings.setEmojiModeEnabled(enabled)
     case .files: settings.setFilesModuleEnabled(enabled)
     case .shortcuts: settings.setShortcutsModeEnabled(enabled)
-    case .systemCommands: settings.setShowsSystemCommands(enabled)
-    case .applications, .running: break
+    case .running: settings.setRunningModeEnabled(enabled)
+    case .systemCommands: settings.setSystemCommandsModeEnabled(enabled)
+    case .applications: break
     }
   }
 

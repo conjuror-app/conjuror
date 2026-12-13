@@ -6,6 +6,10 @@ import Testing
 @MainActor
 @Suite("Hot Key Store")
 struct HotKeyStoreTests {
+  private let assignedActionCount = HotKeyAction.allCases.count {
+    $0.initialConfiguration != nil
+  }
+
   @Test("Registration failures are published and successful retries clear them")
   func testRegistrationRetry() {
     let settingsStore = SettingsStore(userDefaults: makeTestUserDefaults())
@@ -87,7 +91,7 @@ struct HotKeyStoreTests {
     store.setShortcutRecording(true)
     store.setShortcutRecording(false)
 
-    #expect(registrationCount == HotKeyAction.allCases.count * 2)
+    #expect(registrationCount == assignedActionCount * 2)
     #expect(store.registrationErrorMessage == nil)
   }
 
@@ -330,8 +334,8 @@ struct HotKeyStoreTests {
     #expect(store.updateConfiguration(replacement) == nil)
     store.setShortcutRecording(false)
 
-    #expect(configurations.suffix(HotKeyAction.allCases.count).contains(replacement))
-    #expect(configurations.count == HotKeyAction.allCases.count * 2 + 1)
+    #expect(configurations.suffix(assignedActionCount).contains(replacement))
+    #expect(configurations.count == assignedActionCount * 2 + 1)
     #expect(store.registrationErrorMessage == nil)
   }
 

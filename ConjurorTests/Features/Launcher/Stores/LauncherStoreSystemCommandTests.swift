@@ -59,6 +59,34 @@ extension LauncherStoreTests {
     #expect(store.selectedResultID == .application(sleepy.id))
   }
 
+  @Test("System mode stays available when commands are hidden from apps search")
+  func testSystemModeIsIndependentOfAppsSearch() {
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    settings.setShowsSystemSettingsItems(false)
+    settings.setShowsSystemCommands(false)
+    let store = makeStore(settingsStore: settings)
+
+    store.updateQuery("sleep")
+    #expect(store.filteredResults.isEmpty)
+
+    store.updateQuery("!sleep")
+    #expect(store.mode == .systemCommands)
+    #expect(store.filteredSystemCommands.first == .sleep)
+  }
+
+  @Test("Apps search keeps system commands when System mode is off")
+  func testAppsSearchIsIndependentOfSystemMode() {
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    settings.setSystemCommandsModeEnabled(false)
+    let store = makeStore(settingsStore: settings)
+
+    store.updateQuery("!sleep")
+    #expect(store.mode == .applications)
+
+    store.updateQuery("sleep")
+    #expect(store.filteredResults.first?.id == .systemCommand("sleep"))
+  }
+
   @Test("Destructive commands run only after a second Return")
   func testConfirmationRunsOnSecondReturn() async {
     let performer = RecordingSystemCommandPerformer()
