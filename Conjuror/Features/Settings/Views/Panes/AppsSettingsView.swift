@@ -26,45 +26,67 @@ struct AppsSettingsView: View {
             SettingsNote(text: hotKeyErrorMessage, style: .error)
           }
         }
-
-        SettingsRow(
-          title: "System Settings results",
-          description: "Include System Settings sections in apps search."
-        ) {
-          Toggle(
-            "System Settings results",
-            isOn: Binding(
-              get: { store.showsSystemSettingsItems },
-              set: { store.setShowsSystemSettingsItems($0) }
-            )
-          )
-          .labelsHidden()
-        }
-
-        SettingsRow(
-          title: "System commands",
-          description: "Include lock, sleep, restart, and other system commands in apps search."
-        ) {
-          Toggle(
-            "System commands",
-            isOn: Binding(
-              get: { store.showsSystemCommands },
-              set: { store.setShowsSystemCommands($0) }
-            )
-          )
-          .labelsHidden()
-        }
       }
 
-      Picker("App list", selection: $appList) {
-        ForEach(AppList.allCases) { Text($0.title).tag($0) }
+      Picker("Apps settings", selection: $tab) {
+        ForEach(AppsTab.allCases) { Text($0.title).tag($0) }
       }
       .pickerStyle(.segmented)
       .labelsHidden()
       .frame(maxWidth: .infinity)
 
       Group {
-        switch appList {
+        switch tab {
+        case .results:
+          ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+              SettingsGroup {
+                toggleRow(
+                  "System Settings",
+                  description: "Sections of System Settings, such as Wi-Fi or Displays.",
+                  isOn: Binding(
+                    get: { store.showsSystemSettingsItems },
+                    set: { store.setShowsSystemSettingsItems($0) }
+                  )
+                )
+                toggleRow(
+                  "System commands",
+                  description: "Lock, sleep, restart, and other commands. System mode is separate.",
+                  isOn: Binding(
+                    get: { store.showsSystemCommands },
+                    set: { store.setShowsSystemCommands($0) }
+                  )
+                )
+                toggleRow(
+                  "Calculator",
+                  description: "Answers to maths, unit, date, time zone, and currency queries.",
+                  isOn: Binding(
+                    get: { store.showsCalculatorResults },
+                    set: { store.setShowsCalculatorResults($0) }
+                  )
+                )
+                toggleRow(
+                  "Quicklink keywords",
+                  description: "Open a quicklink by its keyword, such as “gh swift testing”.",
+                  isOn: Binding(
+                    get: { store.showsQuicklinkKeywordMatches },
+                    set: { store.setShowsQuicklinkKeywordMatches($0) }
+                  )
+                )
+                toggleRow(
+                  "Quicklink suggestions",
+                  description: "Quicklinks whose names match your search.",
+                  isOn: Binding(
+                    get: { store.showsQuicklinkNameMatches },
+                    set: { store.setShowsQuicklinkNameMatches($0) }
+                  )
+                )
+              }
+
+              SettingsNote(text: "Choose the web search fallback in Quicklinks settings.")
+                .padding(.leading, SettingsCardMetrics.horizontalPadding)
+            }
+          }
         case .customizations:
           ApplicationCustomizationsView(
             store: store,
@@ -90,10 +112,22 @@ struct AppsSettingsView: View {
   }
 
   @State private var hotKeyErrorMessage: String?
-  @State private var appList = AppList.customizations
+  @State private var tab = AppsTab.results
+
+  private func toggleRow(
+    _ title: String,
+    description: String,
+    isOn: Binding<Bool>
+  ) -> some View {
+    SettingsRow(title: title, description: description) {
+      Toggle(title, isOn: isOn)
+        .labelsHidden()
+    }
+  }
 }
 
-private enum AppList: CaseIterable, Identifiable {
+private enum AppsTab: CaseIterable, Identifiable {
+  case results
   case customizations
   case excluded
 
@@ -101,6 +135,7 @@ private enum AppList: CaseIterable, Identifiable {
 
   var title: String {
     switch self {
+    case .results: "Results"
     case .customizations: "Aliases & Hotkeys"
     case .excluded: "Excluded"
     }

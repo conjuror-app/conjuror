@@ -97,6 +97,10 @@ struct SettingsView: View {
         store: store,
         hotKeyStore: hotKeyStore
       )
+    case .running:
+      RunningSettingsView(store: store, hotKeyStore: hotKeyStore)
+    case .system:
+      SystemSettingsView(store: store, hotKeyStore: hotKeyStore)
     case .quicklinks:
       QuicklinksSettingsView(store: store)
     case .about:
@@ -108,7 +112,9 @@ struct SettingsView: View {
 enum SettingsSection: String, Identifiable {
   static let groups: [[SettingsSection]] = [
     [.general],
-    [.apps, .shortcuts, .emoji, .clipboard, .files, .calculator, .quicklinks],
+    [
+      .apps, .shortcuts, .emoji, .clipboard, .files, .running, .system, .calculator, .quicklinks,
+    ],
     [.about],
   ]
 
@@ -119,6 +125,8 @@ enum SettingsSection: String, Identifiable {
   case shortcuts
   case calculator
   case files
+  case running
+  case system
   case quicklinks
   case about
 
@@ -133,6 +141,8 @@ enum SettingsSection: String, Identifiable {
     case .shortcuts: "Shortcuts"
     case .calculator: "Calculator"
     case .files: "Files"
+    case .running: "Running"
+    case .system: "System"
     case .quicklinks: "Quicklinks"
     case .about: "About"
     }
@@ -147,6 +157,8 @@ enum SettingsSection: String, Identifiable {
     case .shortcuts: "square.stack.3d.up"
     case .calculator: "function"
     case .files: "folder"
+    case .running: "macwindow.on.rectangle"
+    case .system: "power"
     case .quicklinks: "link"
     case .about: "info"
     }
@@ -161,6 +173,8 @@ enum SettingsSection: String, Identifiable {
     case .shortcuts: .pink
     case .calculator: .green
     case .files: .cyan
+    case .running: .teal
+    case .system: .red
     case .quicklinks: .indigo
     case .about: .gray
     }
