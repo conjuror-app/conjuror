@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added a Results tab to Apps settings to choose what apps search includes: System Settings sections, system commands, calculator answers, quicklink keywords, and quicklink suggestions.
+- Added Running and System settings panes to turn those modes on or off and give each its own keyboard shortcut.
+- Hiding system commands from apps search no longer turns off System mode. Each is now set separately; System mode keeps your earlier choice.
+
 ## 1.0 alpha (23)
 
 - The Familiar cat is Conjuror’s new app icon in both light and dark appearances. A matching cat replaces the wand in the menu bar.
