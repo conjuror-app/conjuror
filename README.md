@@ -1,3 +1,7 @@
+<p align="center">
+    <img src="docs/conjuror.png" alt="Conjuror — A keyboard-first macOS launcher" width="600">
+</p>
+
 # Conjuror
 
 Conjuror is a keyboard launcher for macOS. Press a hotkey, type a query, and press
