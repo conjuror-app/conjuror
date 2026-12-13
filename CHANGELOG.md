@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0 alpha (24)
+
+- Grouped Calculator and Quicklinks separately from launcher modes in the settings sidebar.
+- Fixed inconsistent launcher corners and glass effects and aligned result highlights.
 - Added a Results tab to Apps settings to choose what apps search includes: System Settings sections, system commands, calculator answers, quicklink keywords, and quicklink suggestions.
 - Added Running and System settings panes to turn those modes on or off and give each its own keyboard shortcut.
 - Hiding system commands from apps search no longer turns off System mode. Each is now set separately; System mode keeps your earlier choice.
