@@ -197,6 +197,7 @@
                   "children": [
                     { "path": "CatalogLoader.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherFileController.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
+                    { "path": "ChatStore.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherStore.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "RankedCatalog.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
@@ -208,6 +209,7 @@
                     { "path": "LauncherResultsView.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherSearchField.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherSurfaceModifier.swift", "target-membership": [ "Conjuror/compile-sources" ] },
+                    { "path": "ChatView.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherView.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "SelectableResultRow.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
@@ -532,6 +534,7 @@
                     { "path": "LauncherStoreRunningApplicationTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                     { "path": "LauncherStoreShortcutTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
                     { "path": "LauncherStoreSystemCommandTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
+                    { "path": "ChatStoreTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                     { "path": "LauncherStoreTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                   ],
                 }, {

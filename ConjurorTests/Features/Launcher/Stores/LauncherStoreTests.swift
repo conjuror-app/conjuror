@@ -74,7 +74,9 @@ struct LauncherStoreTests {
 
   @Test(
     "A turned-off mode is skipped by its prefix, Tab, and activation",
-    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .files, .running, .systemCommands]
+    arguments: [
+      LauncherMode.shortcuts, .emoji, .clipboard, .files, .running, .systemCommands, .chat,
+    ]
   )
   func testDisabledModeIsSkipped(mode: LauncherMode) {
     let settings = settingsWithEveryMode()
@@ -87,7 +89,7 @@ struct LauncherStoreTests {
     #expect(store.query == query)
 
     store.updateQuery("")
-    for _ in 0..<7 {
+    for _ in 0..<LauncherMode.allCases.count {
       store.cycleMode()
       #expect(store.mode != mode)
     }
@@ -98,7 +100,7 @@ struct LauncherStoreTests {
 
   @Test(
     "Turning an open mode off returns to applications",
-    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .running, .systemCommands]
+    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .running, .systemCommands, .chat]
   )
   func testDisablingOpenModeLeavesIt(mode: LauncherMode) {
     let settings = settingsWithEveryMode()
@@ -131,7 +133,13 @@ struct LauncherStoreTests {
     #expect(store.mode == .systemCommands)
 
     store.cycleMode()
+    #expect(store.mode == .chat)
+
+    store.cycleMode()
     #expect(store.mode == .applications)
+
+    store.cycleMode(backwards: true)
+    #expect(store.mode == .chat)
 
     store.cycleMode(backwards: true)
     #expect(store.mode == .systemCommands)
@@ -336,6 +344,7 @@ struct LauncherStoreTests {
 
   private func setMode(_ mode: LauncherMode, enabled: Bool, in settings: SettingsStore) {
     switch mode {
+    case .chat: settings.setChatModeEnabled(enabled)
     case .clipboard: settings.setClipboardHistoryEnabled(enabled)
     case .emoji: settings.setEmojiModeEnabled(enabled)
     case .files: settings.setFilesModuleEnabled(enabled)
@@ -347,7 +356,7 @@ struct LauncherStoreTests {
   }
 
   private func prefix(for mode: LauncherMode) -> String {
-    ["!", ":", "#", "/", ";", ">", "@"].first {
+    ["?", "!", ":", "#", "/", ";", ">", "@"].first {
       LauncherMode.requested(byPrefix: Character($0)) == mode
     }!
   }

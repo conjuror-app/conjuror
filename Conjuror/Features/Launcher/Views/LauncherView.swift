@@ -55,7 +55,13 @@ struct LauncherView: View {
       onHeightChange(contentHeight)
     }
     .onExitCommand {
-      if store.armedCommand != nil {
+      if store.mode == .chat {
+        if store.chat.generation != nil {
+          store.chat.stop()
+        } else {
+          onHide()
+        }
+      } else if store.armedCommand != nil {
         store.cancelConfirmation()
       } else if store.pendingConfirmation != nil {
         store.cancelPendingAction()
@@ -75,7 +81,7 @@ struct LauncherView: View {
     switch store.mode {
     case .applications:
       store.catalogErrorMessage
-    case .clipboard, .emoji, .running, .systemCommands:
+    case .chat, .clipboard, .emoji, .running, .systemCommands:
       nil
     case .files:
       store.fileSearchErrorMessage
@@ -99,6 +105,11 @@ struct LauncherView: View {
   private var contentHeight: CGFloat {
     guard isExpanded else {
       return LauncherLayout.collapsedHeight
+    }
+
+    if store.mode == .chat {
+      return LauncherLayout.searchHeight + 300
+        + (hotKeyStore.registrationErrorMessage == nil ? 0 : LauncherLayout.statusHeight)
     }
 
     if store.mode == .emoji {

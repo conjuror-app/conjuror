@@ -1,5 +1,6 @@
 enum LauncherMode: CaseIterable, Hashable, Sendable {
   case applications
+  case chat
   case clipboard
   case emoji
   case files
@@ -12,6 +13,7 @@ enum LauncherMode: CaseIterable, Hashable, Sendable {
     case ";": .applications
     case ">": .shortcuts
     case ":": .emoji
+    case "?": .chat
     case "#": .clipboard
     case "/": .files
     case "!": .systemCommands
@@ -28,6 +30,7 @@ enum LauncherMode: CaseIterable, Hashable, Sendable {
     .files,
     .running,
     .systemCommands,
+    .chat,
   ]
 
   var next: Self {
@@ -49,6 +52,7 @@ enum LauncherMode: CaseIterable, Hashable, Sendable {
   var help: String {
     switch self {
     case .applications: "Application search mode"
+    case .chat: "On-device chat"
     case .clipboard: "Clipboard history mode"
     case .emoji: "Emoji search mode"
     case .files: "File and folder search mode"
@@ -61,6 +65,7 @@ enum LauncherMode: CaseIterable, Hashable, Sendable {
   var placeholder: String {
     switch self {
     case .applications: "Search apps…"
+    case .chat: "Ask a question…"
     case .clipboard: "Search clipboard history…"
     case .emoji: "Search emoji…"
     case .files: "Search files and folders…"
@@ -73,6 +78,7 @@ enum LauncherMode: CaseIterable, Hashable, Sendable {
   var displayName: String {
     switch self {
     case .applications: "Apps"
+    case .chat: "Chat"
     case .clipboard: "Clipboard"
     case .emoji: "Emoji"
     case .files: "Files"
