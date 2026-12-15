@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0 alpha (25)
+
+- Added on-device chat using Apple’s Foundation Models framework.
+- Fixed editing shortcuts in the launcher when the search field has focus.
+
 ## 1.0 alpha (24)
 
 - Grouped Calculator and Quicklinks separately from launcher modes in the settings sidebar.
