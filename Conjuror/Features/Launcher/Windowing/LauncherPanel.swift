@@ -89,8 +89,9 @@ final class LauncherPanel: NSPanel {
     if let command = LauncherTextEditingCommand.command(
       charactersIgnoringModifiers: event.charactersIgnoringModifiers,
       modifiers: modifiers
-    ), firstResponder is NSTextView {
-      return NSApp.sendAction(command.action, to: nil, from: self)
+    ), let textView = firstResponder as? NSTextView {
+      let target = textView.responds(to: command.action) ? textView : nil
+      return NSApp.sendAction(command.action, to: target, from: self)
     }
 
     return super.performKeyEquivalent(with: event)
