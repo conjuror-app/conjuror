@@ -91,6 +91,7 @@ struct SettingsStoreTests {
     store.setShowsQuicklinkNameMatches(false)
     store.setRunningModeEnabled(false)
     store.setSystemCommandsModeEnabled(false)
+    store.setChatModeEnabled(false)
     #expect(store.enabledModes == [.applications, .emoji, .files, .shortcuts])
 
     let reloaded = SettingsStore(userDefaults: userDefaults)

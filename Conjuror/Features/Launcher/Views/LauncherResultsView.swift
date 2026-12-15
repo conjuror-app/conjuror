@@ -9,6 +9,8 @@ struct LauncherResultsView: View {
     switch store.mode {
     case .applications:
       applicationResults
+    case .chat:
+      ChatView(chat: store.chat, newChat: store.newChat, copyReply: store.revealSelectedResult)
     case .clipboard:
       clipboardResults
     case .emoji:

@@ -30,6 +30,7 @@ final class SettingsStore: ObservableObject {
     static let isSystemCommandsModeEnabled = UserDefaultsKey<Bool>(
       "settings.isSystemCommandsModeEnabled"
     )
+    static let isChatModeEnabled = UserDefaultsKey<Bool>("settings.isChatModeEnabled")
     static let isRunningModeEnabled = UserDefaultsKey<Bool>("settings.isRunningModeEnabled")
     static let showsCalculatorResults = UserDefaultsKey<Bool>("settings.showsCalculatorResults")
     static let showsQuicklinkKeywordMatches = UserDefaultsKey<Bool>(
@@ -105,6 +106,7 @@ final class SettingsStore: ObservableObject {
   @Published private(set) var showsSystemSettingsItems: Bool
   @Published private(set) var showsSystemCommands: Bool
   @Published private(set) var isSystemCommandsModeEnabled: Bool
+  @Published private(set) var isChatModeEnabled: Bool
   @Published private(set) var isRunningModeEnabled: Bool
   @Published private(set) var showsCalculatorResults: Bool
   @Published private(set) var showsQuicklinkKeywordMatches: Bool
@@ -172,6 +174,7 @@ final class SettingsStore: ObservableObject {
       isSystemCommandsModeEnabled = showsSystemCommands
       userDefaults.set(showsSystemCommands, for: Key.isSystemCommandsModeEnabled)
     }
+    isChatModeEnabled = userDefaults.value(for: Key.isChatModeEnabled) ?? true
     isRunningModeEnabled = userDefaults.value(for: Key.isRunningModeEnabled) ?? true
     showsCalculatorResults = userDefaults.value(for: Key.showsCalculatorResults) ?? true
     showsQuicklinkKeywordMatches =
@@ -204,6 +207,7 @@ final class SettingsStore: ObservableObject {
     case .clipboard: isClipboardHistoryEnabled
     case .emoji: isEmojiModeEnabled
     case .files: isFilesModuleEnabled
+    case .chat: isChatModeEnabled
     case .running: isRunningModeEnabled
     case .shortcuts: isShortcutsModeEnabled
     case .systemCommands: isSystemCommandsModeEnabled
@@ -355,6 +359,12 @@ final class SettingsStore: ObservableObject {
   func setSystemCommandsModeEnabled(_ isEnabled: Bool) {
     isSystemCommandsModeEnabled = isEnabled
     userDefaults.set(isEnabled, for: Key.isSystemCommandsModeEnabled)
+    refreshEnabledModes()
+  }
+
+  func setChatModeEnabled(_ isEnabled: Bool) {
+    isChatModeEnabled = isEnabled
+    userDefaults.set(isEnabled, for: Key.isChatModeEnabled)
     refreshEnabledModes()
   }
 

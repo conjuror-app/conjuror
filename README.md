@@ -60,6 +60,7 @@ A character at the start of the search switches mode:
 | `:` | Emoji |
 | `/` | Files and folders |
 | `!` | System commands |
+| `?` | On-device chat |
 
 Shortcuts, emoji, and files also have their own hotkeys, which open Conjuror in that
 mode. The defaults are `⌥⇧ Space` for Shortcuts, `⌥⇧ E` for emoji, and `⌘⇧ F` for
@@ -82,6 +83,21 @@ To hide an app from search and recent results, add it to Excluded in the Apps pa
 Settings. Exclusions match the app's path, so if you move the app, exclude it again.
 An excluded app's alias stops working, but its hotkey still works. Aliases and hotkeys
 keep working when you move an app, as long as you have only one copy installed.
+
+### Chat
+
+Type `?`, enter a prompt and press Return. Replies stream into the launcher.
+Ask a follow-up in the same field. In Chat, leading punctuation is part of
+your message. Use Tab to switch modes.
+
+Press `⌘ Return` to copy the latest reply or `⌘ N` to start a new chat.
+Escape stops a reply in progress or closes the launcher. Leaving Chat stops
+any unfinished reply. Completed turns stay in memory until you start a new
+chat or quit Conjuror.
+
+Chat uses Apple’s on-device Foundation Models framework on supported Macs.
+It has no cloud fallback or automatic access to your clipboard or files.
+You can turn Chat off in General settings.
 
 ### Calculations
 

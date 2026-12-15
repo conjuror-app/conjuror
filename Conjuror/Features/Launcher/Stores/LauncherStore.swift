@@ -9,6 +9,8 @@ final class LauncherStore: ObservableObject {
     values.compactMap { Emoji.byValue[$0] }
   }
 
+  let chat: ChatStore
+
   @Published var query = "" {
     didSet {
       armedCommand = nil
@@ -117,7 +119,7 @@ final class LauncherStore: ObservableObject {
       return selectedFileResult?.url
     case .running:
       return selectedRunningApplication?.bundleURL
-    case .clipboard, .emoji, .shortcuts, .systemCommands:
+    case .chat, .clipboard, .emoji, .shortcuts, .systemCommands:
       return nil
     }
   }
@@ -193,6 +195,7 @@ final class LauncherStore: ObservableObject {
         + filteredResults.map(\.id)
         + filteredQuicklinks.map { .quicklink($0.id) }
         + (webSearchMatch == nil ? [] : [.webSearch])
+    case .chat: []
     case .clipboard:
       filteredClipboardItems.map { .clipboardItem($0.id) }
     case .emoji:
@@ -210,6 +213,7 @@ final class LauncherStore: ObservableObject {
 
   init(
     settingsStore: SettingsStore = SettingsStore(),
+    chatModel: ChatModel = LocalChatModel(),
     catalog: ApplicationCatalogLoading = ApplicationCatalog(),
     calculator: CalculatorEngine = CalculatorEngine(),
     writeToClipboard: @escaping @MainActor (String) -> Void = Pasteboard.write,
@@ -236,6 +240,7 @@ final class LauncherStore: ObservableObject {
     onEvent: @escaping (LauncherEvent) -> Void = { _ in }
   ) {
     self.settingsStore = settingsStore
+    chat = ChatStore(model: chatModel)
     self.catalog = catalog
     self.calculator = calculator
     self.writeToClipboard = writeToClipboard
@@ -322,7 +327,7 @@ final class LauncherStore: ObservableObject {
   }
 
   func updateQuery(_ value: String) {
-    guard let prefix = value.first,
+    guard mode != .chat, let prefix = value.first,
       let requestedMode = LauncherMode.requested(byPrefix: prefix),
       settingsStore.isEnabled(requestedMode)
     else {
@@ -446,6 +451,8 @@ final class LauncherStore: ObservableObject {
           }
         }
       }
+    case .chat:
+      if chat.submit(query) { query = "" }
     case .clipboard:
       if let item = selectedClipboardItem { paste(item) }
     case .emoji:
@@ -467,7 +474,20 @@ final class LauncherStore: ObservableObject {
     }
   }
 
+  func newChat() {
+    chat.reset()
+    query = ""
+    focusRequest &+= 1
+  }
+
   func revealSelectedResult() {
+    if mode == .chat {
+      if let reply = chat.copyableReply {
+        writeToClipboard(reply)
+      }
+      return
+    }
+
     if mode == .clipboard {
       if let item = selectedClipboardItem { copy(item) }
 
@@ -782,6 +802,7 @@ final class LauncherStore: ObservableObject {
   }
 
   func didHide() {
+    chat.stop()
     pendingConfirmation = nil
     stopRunningApplications()
   }
@@ -836,6 +857,8 @@ final class LauncherStore: ObservableObject {
 
   private func transition(to mode: LauncherMode, query: String? = "") {
     let mode = settingsStore.isEnabled(mode) ? mode : .applications
+    if self.mode == .chat { chat.stop() }
+    if mode == .chat { chat.checkAvailability() }
     self.mode = mode
     pendingConfirmation = nil
 
@@ -948,6 +971,7 @@ final class LauncherStore: ObservableObject {
 
     switch mode {
     case .applications: refreshApplications()
+    case .chat: break
     case .clipboard: refreshClipboardItems()
     case .emoji:
       loadEmojiIfNeeded()

@@ -42,6 +42,17 @@ struct GeneralSettingsView: View {
 
       SettingsGroup(title: "Launcher") {
         SettingsRow(
+          title: "Chat",
+          description: "Type ? to chat with Apple’s on-device model."
+        ) {
+          Toggle(
+            "Chat",
+            isOn: Binding(get: { store.isChatModeEnabled }, set: { store.setChatModeEnabled($0) })
+          )
+          .labelsHidden()
+        }
+
+        SettingsRow(
           title: "Visible results",
           description: "Maximum results shown before scrolling."
         ) {
