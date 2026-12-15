@@ -3,6 +3,36 @@
 Publish releases in `conjuror-app/conjuror`. The `conjuror-app/releases`
 repository retains historical downloads and feedback links for older apps.
 
+## Set up notarization on a new Mac
+
+Even if Xcode can sign and export the app, `make notarize` needs a separate
+`conjuror-notary` Keychain profile. Check access without submitting a build.
+
+```fish
+xcrun notarytool history --keychain-profile "conjuror-notary"
+```
+
+If the command succeeds, the Mac is ready for notarization. If it reports
+`No Keychain password item found for profile: conjuror-notary`, create the
+profile once on this Mac.
+
+1. Sign in to [account.apple.com](https://account.apple.com) with the Apple
+   Account you use for Conjuror. Under **Sign-In and Security**, open
+   **App-Specific Passwords** and generate a password.
+2. Replace `you@example.com` with your Apple Account email and run the
+   following command. Enter the app-specific password at the secure prompt.
+
+   ```fish
+   xcrun notarytool store-credentials "conjuror-notary" \
+       --apple-id "you@example.com" \
+       --team-id "Y54Z78V9M7"
+   ```
+
+3. Run the history command again to verify access. If `make notarize` failed
+   because the profile was missing, rerun it using the existing archive.
+
+## Publish a release
+
 1. Update the app version, build number, and `CHANGELOG.md`. Run `make lint`
    and `make test`, then commit the release changes.
 2. Create and push a source tag for that commit, such as `1.0.0-alpha.17`.
