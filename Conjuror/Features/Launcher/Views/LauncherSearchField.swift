@@ -54,28 +54,12 @@ struct LauncherSearchField: View {
 
   private var modeToken: some View {
     Button(action: onCycleMode) {
-      if mode != .applications {
-        Text(mode.displayName)
-          .font(.system(size: 11.5, weight: .medium))
-          .foregroundStyle(.primary)
-          .padding(.horizontal, 10)
-          .frame(height: 24)
-          .background(.primary.opacity(0.12), in: Capsule())
-      } else {
-        HStack(spacing: 5) {
-          Text(mode.displayName)
-            .font(.system(size: 11.5, weight: .medium))
-            .foregroundStyle(.secondary)
-
-          Text("⇥")
-            .font(.system(size: 11, weight: .medium, design: .rounded))
-            .foregroundStyle(.tertiary)
-            .accessibilityHidden(true)
-        }
+      Text(mode.displayName)
+        .font(.system(size: 11.5, weight: .medium))
+        .foregroundStyle(.primary)
         .padding(.horizontal, 10)
         .frame(height: 24)
-        .background(.primary.opacity(0.07), in: Capsule())
-      }
+        .background(.primary.opacity(0.12), in: Capsule())
     }
     .buttonStyle(.plain)
     .help("\(mode.help) (Tab to switch)")
