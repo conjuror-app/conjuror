@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0 alpha (26)
+
+- Matched the Apps pill’s contrast to the other launcher modes and removed its Tab hint. Tab still switches modes.
+
 ## 1.0 alpha (25)
 
 - Added on-device chat using Apple’s Foundation Models framework.
