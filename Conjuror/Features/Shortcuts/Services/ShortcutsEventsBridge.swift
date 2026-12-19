@@ -94,11 +94,11 @@ enum ShortcutsEventsBridge {
     let result = script.executeAndReturnError(&errorInfo)
 
     if let errorInfo {
-      let number = errorInfo["NSAppleScriptErrorNumber"] as? Int
+      let number = errorInfo[NSAppleScript.errorNumber] as? Int
       let message =
-        errorInfo["NSAppleScriptErrorMessage"] as? String
+        errorInfo[NSAppleScript.errorMessage] as? String
         ?? "Shortcuts returned an unknown error."
-      if number == -1743 || number == -10004 {
+      if let number, SystemAppleEvents.permissionErrorCodes.contains(number) {
         throw ShortcutAutomationError.permissionDenied
       }
 

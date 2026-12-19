@@ -34,8 +34,16 @@ struct AboutSettingsView: View {
           title: "Diagnostics",
           description: "Copy the app and macOS versions to paste into a bug report."
         ) {
-          Button(didCopyDiagnostics ? "Copied" : "Copy Diagnostics") {
-            copyDiagnostics()
+          Button(copiedAt == nil ? "Copy Diagnostics" : "Copied") {
+            Pasteboard.write(DiagnosticsReport.text)
+            copiedAt = .now
+          }
+          .task(id: copiedAt) {
+            guard copiedAt != nil else { return }
+            do {
+              try await Task.sleep(for: Self.copiedConfirmationDuration)
+              copiedAt = nil
+            } catch {}
           }
         }
 
@@ -75,23 +83,12 @@ struct AboutSettingsView: View {
   }
 
   @Environment(\.openURL) private var openURL
-  @State private var didCopyDiagnostics = false
+  @State private var copiedAt: ContinuousClock.Instant?
 
   private var versionDescription: String {
     "Version \(DiagnosticsReport.appVersion) (\(DiagnosticsReport.appBuild))"
   }
 
-  private func copyDiagnostics() {
-    let pasteboard = NSPasteboard.general
-    pasteboard.clearContents()
-    pasteboard.setString(DiagnosticsReport.text, forType: .string)
-    didCopyDiagnostics = true
-
-    Task {
-      try? await Task.sleep(for: Self.copiedConfirmationDuration)
-      didCopyDiagnostics = false
-    }
-  }
 }
 
 enum DiagnosticsReport {

@@ -6,6 +6,8 @@ struct ApplicationCustomizationsView: View {
   @ObservedObject var hotKeyStore: HotKeyStore
 
   var body: some View {
+    let installed = installedApplications
+    let rows = rows(installed: installed)
     SettingsListCard(
       description:
         "Type an alias to rank its app first. A hotkey opens the app, or hides it when in front.",
@@ -17,7 +19,7 @@ struct ApplicationCustomizationsView: View {
         ApplicationCustomizationRow(
           path: row.path,
           name: row.name,
-          application: installedApplications[row.path],
+          application: installed[row.path],
           customization: store.applicationCustomizations[row.path],
           isExcluded: store.excludedApplications[row.path] != nil,
           focusesAlias: row.path == focusedPath,
@@ -63,11 +65,11 @@ struct ApplicationCustomizationsView: View {
     )
   }
 
-  private var rows: [(path: String, name: String)] {
+  private func rows(installed: [String: InstalledApplication]) -> [(path: String, name: String)] {
     let stored = store.applicationCustomizations.map { (path: $0.key, name: $0.value.name) }
     let added = addedPaths.compactMap { path -> (path: String, name: String)? in
       guard store.applicationCustomizations[path] == nil,
-        let application = installedApplications[path]
+        let application = installed[path]
       else { return nil }
 
       return (path: path, name: application.displayName)
@@ -87,8 +89,8 @@ private struct ApplicationCustomizationRow: View {
   let customization: ApplicationCustomization?
   let isExcluded: Bool
   let focusesAlias: Bool
-  @ObservedObject var store: SettingsStore
-  @ObservedObject var hotKeyStore: HotKeyStore
+  let store: SettingsStore
+  let hotKeyStore: HotKeyStore
   let onEdit: () -> Void
   let onRemove: () -> Void
 
