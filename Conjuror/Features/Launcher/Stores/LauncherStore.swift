@@ -990,6 +990,11 @@ final class LauncherStore: ObservableObject {
     recentEmoji = Self.emoji(for: emojiHistory.load())
   }
 
+  func retryFileSearch() {
+    guard mode == .files else { return }
+    searchFiles()
+  }
+
   private func searchFiles() {
     fileSearchErrorMessage = nil
     fileController.search(query: query) { [weak self] update in

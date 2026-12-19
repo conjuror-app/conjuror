@@ -181,7 +181,7 @@ struct LauncherResultsView: View {
     if store.isSearchingFiles, store.fileResults.isEmpty {
       loadingState("Searching files…")
     } else if let errorMessage = store.fileSearchErrorMessage {
-      errorState(errorMessage, retry: { store.updateQuery(store.query) })
+      errorState(errorMessage, retry: store.retryFileSearch)
     } else if store.fileResults.isEmpty {
       emptyState(
         systemImage: store.query.isEmpty ? "doc.text.magnifyingglass" : "magnifyingglass",

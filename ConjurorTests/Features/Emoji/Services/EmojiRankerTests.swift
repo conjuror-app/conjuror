@@ -4,6 +4,12 @@ import Testing
 
 @Suite("Emoji Ranker")
 struct EmojiRankerTests {
+  @Test("Symbol queries do not match unrelated emoji", arguments: ["???", "😀"])
+  func testSymbolQueries(query: String) {
+    let index = EmojiRanker.Index(emoji: [Emoji(value: "🐕", name: "dog", keywords: [])])
+    #expect(index.ranked(query: query).isEmpty)
+  }
+
   @Test("Recognizes explicit skin-tone searches")
   func testRecognizesExplicitSkinToneQueries() {
     #expect(EmojiRanker.requestsSkinTone("medium-dark skin tone"))

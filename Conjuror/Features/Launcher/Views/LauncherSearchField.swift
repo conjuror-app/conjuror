@@ -15,6 +15,7 @@ struct LauncherSearchField: View {
         .lineLimit(1)
         .textFieldStyle(.plain)
         .onChange(of: text) {
+          guard text != query else { return }
           query = text
           if text != query {
             text = query
