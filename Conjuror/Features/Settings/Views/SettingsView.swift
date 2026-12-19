@@ -89,7 +89,24 @@ struct SettingsView: View {
     case .clipboard:
       ClipboardSettingsView(store: store, launcherStore: launcherStore, hotKeyStore: hotKeyStore)
     case .shortcuts:
-      ShortcutsSettingsView(store: store, hotKeyStore: hotKeyStore)
+      ModeSettingsPane(
+        store: store,
+        hotKeyStore: hotKeyStore,
+        section: .shortcuts,
+        title: "Apple Shortcuts",
+        status: store.isShortcutsModeEnabled
+          ? "Searching and running your Apple Shortcuts."
+          : "Off. Turn on to run Apple Shortcuts from the launcher.",
+        isOn: Binding(
+          get: { store.isShortcutsModeEnabled },
+          set: { store.setShortcutsModeEnabled($0) }
+        ),
+        action: .shortcuts,
+        shortcutDescription: "Open the launcher directly in Apple Shortcuts mode.",
+        footer: { EmptyView() },
+        rows: { EmptyView() },
+        groups: { EmptyView() }
+      )
     case .calculator:
       CalculatorSettingsView(currencyRateStore: currencyRateStore)
     case .files:
@@ -98,9 +115,43 @@ struct SettingsView: View {
         hotKeyStore: hotKeyStore
       )
     case .running:
-      RunningSettingsView(store: store, hotKeyStore: hotKeyStore)
+      ModeSettingsPane(
+        store: store,
+        hotKeyStore: hotKeyStore,
+        section: .running,
+        title: "Running Apps",
+        status: store.isRunningModeEnabled
+          ? "Switching to, hiding, and quitting running apps. Excluded apps are hidden."
+          : "Off. Turn on to switch between and quit running apps from the launcher.",
+        isOn: Binding(
+          get: { store.isRunningModeEnabled },
+          set: { store.setRunningModeEnabled($0) }
+        ),
+        action: .running,
+        shortcutDescription: "Open the launcher directly in running apps mode.",
+        footer: { EmptyView() },
+        rows: { EmptyView() },
+        groups: { EmptyView() }
+      )
     case .system:
-      SystemSettingsView(store: store, hotKeyStore: hotKeyStore)
+      ModeSettingsPane(
+        store: store,
+        hotKeyStore: hotKeyStore,
+        section: .system,
+        title: "System Commands",
+        status: store.isSystemCommandsModeEnabled
+          ? "Lock, sleep, restart, and other system commands have their own mode."
+          : "Off. Turn on to search system commands in their own mode.",
+        isOn: Binding(
+          get: { store.isSystemCommandsModeEnabled },
+          set: { store.setSystemCommandsModeEnabled($0) }
+        ),
+        action: .systemCommands,
+        shortcutDescription: "Open the launcher directly in system commands mode.",
+        footer: { EmptyView() },
+        rows: { EmptyView() },
+        groups: { EmptyView() }
+      )
     case .quicklinks:
       QuicklinksSettingsView(store: store)
     case .about:
