@@ -142,14 +142,12 @@ final class LauncherStore: ObservableObject {
   private let shortcutsLoader = CatalogLoader<AppleShortcut>()
   private var excludedApplicationPaths = Set<String>()
   private var applicationAliases = [String: String]()
-  private var applicationSettingsSubscription: AnyCancellable?
   private var applicationSearchOptions = ApplicationSearchOptions()
-  private var applicationSearchSubscription: AnyCancellable?
   private var catalogComposition: CatalogComposition?
-  private var quicklinkSubscription: AnyCancellable?
   private var quicklinkMatcher = QuicklinkMatcher(quicklinks: [])
   private var webSearchQuicklink: Quicklink?
   private var quicklinkUses: [String: Date]
+  private var subscriptions = Set<AnyCancellable>()
   private var emojiIndex: EmojiRanker.Index?
   private var hasShownCachedShortcuts = false
   private var runningShortcutIDs = Set<AppleShortcut.ID>()
@@ -157,8 +155,6 @@ final class LauncherStore: ObservableObject {
   private var runningApplicationIndex: SearchIndex<RunningApplication>?
   private var runningApplicationObservation: AnyObject?
   private var clipboardIndex = ClipboardSearchIndex(items: [])
-  private var clipboardSubscription: AnyCancellable?
-  private var modeSettingsSubscription: AnyCancellable?
   @Published private var actionError: ActionError?
 
   private var preferredEmoji: [Emoji] {
@@ -254,7 +250,7 @@ final class LauncherStore: ObservableObject {
     self.clipboardPaster = clipboardPaster
     self.onEvent = onEvent
 
-    applicationSettingsSubscription = settingsStore.$excludedApplications
+    settingsStore.$excludedApplications
       .combineLatest(settingsStore.$applicationCustomizations)
       .sink { [weak self] exclusions, customizations in
         guard let self else { return }
@@ -266,8 +262,9 @@ final class LauncherStore: ObservableObject {
         reloadRunningApplications()
         reselectApplicationResultIfNeeded()
       }
+      .store(in: &subscriptions)
 
-    quicklinkSubscription = settingsStore.$quicklinks
+    settingsStore.$quicklinks
       .combineLatest(settingsStore.$webSearchQuicklinkID)
       .sink { [weak self] quicklinks, webSearchID in
         guard let self else { return }
@@ -277,8 +274,9 @@ final class LauncherStore: ObservableObject {
         refreshApplications()
         reselectApplicationResultIfNeeded()
       }
+      .store(in: &subscriptions)
 
-    applicationSearchSubscription = Publishers.CombineLatest4(
+    Publishers.CombineLatest4(
       settingsStore.$showsSystemCommands,
       settingsStore.$showsCalculatorResults,
       settingsStore.$showsQuicklinkKeywordMatches,
@@ -288,18 +286,21 @@ final class LauncherStore: ObservableObject {
     .sink { [weak self] options in
       self?.setApplicationSearchOptions(options)
     }
+    .store(in: &subscriptions)
 
-    clipboardSubscription = clipboardHistory.$items
+    clipboardHistory.$items
       .sink { [weak self] items in
         self?.replaceClipboardItems(with: items)
       }
+      .store(in: &subscriptions)
 
-    modeSettingsSubscription = settingsStore.$enabledModes
+    settingsStore.$enabledModes
       .sink { [weak self] enabledModes in
         guard let self, !enabledModes.contains(mode) else { return }
 
         transition(to: .applications)
       }
+      .store(in: &subscriptions)
   }
 
   func setCurrencyRates(_ rates: CurrencyRates?) {
@@ -447,7 +448,7 @@ final class LauncherStore: ObservableObject {
     case .clipboard:
       if let item = selectedClipboardItem { paste(item) }
     case .emoji:
-      if let emoji = selected(in: displayedEmoji, as: { .emoji($0) }) { paste(emoji) }
+      if let emoji = selectedEmoji { paste(emoji) }
     case .files:
       if let file = selectedFileResult { open(file) }
     case .running:
@@ -486,7 +487,7 @@ final class LauncherStore: ObservableObject {
     }
 
     if mode == .emoji {
-      if let emoji = selected(in: displayedEmoji, as: { .emoji($0) }) { copy(emoji) }
+      if let emoji = selectedEmoji { copy(emoji) }
 
       return
     }
