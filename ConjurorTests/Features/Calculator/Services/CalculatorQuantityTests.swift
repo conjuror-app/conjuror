@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import Conjuror
@@ -5,7 +6,7 @@ import Testing
 @Suite("Calculator Quantity")
 struct CalculatorQuantityTests {
   private let engine = CalculatorEngine(
-    formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX")
+    locale: Locale(identifier: "en_US_POSIX")
   )
 
   @Test("Explicit conversions work across supported dimensions")
@@ -49,7 +50,7 @@ struct CalculatorQuantityTests {
   @Test("Locale grouping separators are not duplicated")
   func testUnitGrouping() {
     let localeEngine = CalculatorEngine(
-      formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US")
+      locale: Locale(identifier: "en_US")
     )
 
     let result = localeEngine.evaluate("1 gb in mb")

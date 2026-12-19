@@ -80,7 +80,7 @@ private enum CalculatorRadix: Int {
     return isNegative ? -value : value
   }
 
-  func format(_ value: Int64) -> String? {
+  func format(_ value: Int64) -> String {
     if self == .decimal {
       return String(value)
     }
@@ -136,12 +136,11 @@ struct CalculatorRadixEvaluator {
     }
 
     guard sourceRadix != targetRadix,
-      let value = sourceRadix.parse(sourceText),
-      let sourceDisplay = sourceRadix.format(value),
-      let display = targetRadix.format(value)
-    else {
-      return nil
-    }
+      let value = sourceRadix.parse(sourceText)
+    else { return nil }
+
+    let sourceDisplay = sourceRadix.format(value)
+    let display = targetRadix.format(value)
 
     return CalculatorResult(
       expression: trimmedExpression,

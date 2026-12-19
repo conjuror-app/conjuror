@@ -46,17 +46,17 @@ struct CalculatorRelativeDateEvaluator {
 
   private let currentDate: Date
   private let timeZone: TimeZone
-  private let formattingOptions: CalculatorFormattingOptions
+  private let locale: Locale
   private let calendar: Calendar
 
   init(
     currentDate: Date,
     timeZone: TimeZone,
-    formattingOptions: CalculatorFormattingOptions
+    locale: Locale
   ) {
     self.currentDate = currentDate
     self.timeZone = timeZone
-    self.formattingOptions = formattingOptions
+    self.locale = locale
 
     var calendar = Calendar.autoupdatingCurrent
     calendar.timeZone = timeZone
@@ -124,14 +124,11 @@ struct CalculatorRelativeDateEvaluator {
       return nil
     }
 
-    let formatter = CalculatorNumberFormatter(options: formattingOptions)
+    let formatter = CalculatorNumberFormatter(locale: locale)
     let unitName = abs(value) == 1 ? unit.rawValue : unit.rawValue + "s"
 
-    guard let display = formatter.string(from: value, usesGroupingSeparator: true),
-      let copyText = formatter.string(from: value, usesGroupingSeparator: false)
-    else {
-      return nil
-    }
+    let display = formatter.string(from: value, usesGroupingSeparator: true)
+    let copyText = formatter.string(from: value, usesGroupingSeparator: false)
 
     return CalculatorResult(
       expression: expression,
@@ -158,7 +155,7 @@ struct CalculatorRelativeDateEvaluator {
     }
 
     let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: formattingOptions.localeIdentifier)
+    formatter.locale = locale
     formatter.timeZone = timeZone
     formatter.dateStyle = .medium
 

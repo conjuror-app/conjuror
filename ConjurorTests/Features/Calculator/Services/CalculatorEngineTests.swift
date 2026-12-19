@@ -6,7 +6,7 @@ import Testing
 @Suite("Calculator Engine")
 struct CalculatorEngineTests {
   let engine = CalculatorEngine(
-    formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX")
+    locale: Locale(identifier: "en_US_POSIX")
   )
 
   @Test("Arithmetic precedence and parentheses are evaluated")
@@ -67,7 +67,7 @@ struct CalculatorEngineTests {
   @Test("Compact formatting uses ten significant digits")
   func testSignificantDigits() {
     let compactEngine = CalculatorEngine(
-      formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX")
+      locale: Locale(identifier: "en_US_POSIX")
     )
 
     let result = compactEngine.evaluate("2 / 3")
@@ -84,7 +84,7 @@ struct CalculatorEngineTests {
     timeZone: TimeZone
   ) -> CalculatorEngine {
     CalculatorEngine(
-      formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX"),
+      locale: Locale(identifier: "en_US_POSIX"),
       currentDate: { ISO8601DateFormatter().date(from: currentDate)! },
       currentTimeZone: { timeZone }
     )
@@ -92,7 +92,7 @@ struct CalculatorEngineTests {
 
   func timeZoneEngine(currentTimeZone: TimeZone) -> CalculatorEngine {
     CalculatorEngine(
-      formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_US_POSIX"),
+      locale: Locale(identifier: "en_US_POSIX"),
       currentDate: { ISO8601DateFormatter().date(from: "2026-08-12T12:00:00Z")! },
       currentTimeZone: { currentTimeZone }
     )

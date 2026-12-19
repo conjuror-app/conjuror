@@ -1,7 +1,7 @@
 import Foundation
 
 struct CalculatorCurrencyEvaluator {
-  let formattingOptions: CalculatorFormattingOptions
+  let locale: Locale
   let localeCurrencyCode: String?
   let rates: CurrencyRates?
 
@@ -17,13 +17,10 @@ struct CalculatorCurrencyEvaluator {
       return nil
     }
 
-    let formatter = CalculatorNumberFormatter(options: formattingOptions)
+    let formatter = CalculatorNumberFormatter(locale: locale)
 
+    let sourceDisplay = formatter.string(from: conversion.amount, usesGroupingSeparator: true)
     guard
-      let sourceDisplay = formatter.string(
-        from: conversion.amount,
-        usesGroupingSeparator: true
-      ),
       let display = formatter.currencyString(
         from: value,
         currencyCode: conversion.targetCode,

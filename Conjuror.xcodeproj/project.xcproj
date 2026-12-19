@@ -64,7 +64,6 @@
                   "kind": "group",
                   "path": "Models",
                   "children": [
-                    { "path": "CalculatorFormattingOptions.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CalculatorResult.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CurrencyRates.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
