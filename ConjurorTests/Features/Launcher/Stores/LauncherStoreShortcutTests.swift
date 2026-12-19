@@ -39,9 +39,7 @@ extension LauncherStoreTests {
 
     store.openSelectedResult()
 
-    while runner.lastRunShortcut == nil {
-      await Task.yield()
-    }
+    await waitUntil { runner.lastRunShortcut != nil }
 
     #expect(runner.lastRunShortcut == mainBedroom)
   }
@@ -62,9 +60,7 @@ extension LauncherStoreTests {
     store.openSelectedResult()
 
     #expect(didRequestHide)
-    while history.load()[shortcut.persistenceKey] == nil {
-      await Task.yield()
-    }
+    await waitUntil { history.load()[shortcut.persistenceKey] != nil }
 
     #expect(store.actionErrorMessage == nil)
   }
@@ -83,11 +79,10 @@ extension LauncherStoreTests {
     store.prepareForActivation(mode: .shortcuts)
     await waitForShortcuts(store)
 
-    let deadline = ContinuousClock.now + .seconds(10)
-    while attempts < 2, ContinuousClock.now < deadline {
-      store.openSelectedResult()
-      await Task.yield()
-    }
+    store.openSelectedResult()
+    await waitUntil { attempts == 1 }
+    store.openSelectedResult()
+    await waitUntil { attempts == 2 }
 
     #expect(attempts == 2)
     #expect(store.actionErrorMessage == nil)
@@ -105,9 +100,7 @@ extension LauncherStoreTests {
 
     store.openSelectedResult()
 
-    while store.actionErrorMessage == nil {
-      await Task.yield()
-    }
+    await waitUntil { store.actionErrorMessage != nil }
 
     store.prepareForActivation()
 

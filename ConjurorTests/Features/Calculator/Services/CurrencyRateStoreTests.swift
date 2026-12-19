@@ -29,10 +29,7 @@ struct CurrencyRateStoreTests {
       await Task.yield()
     }
 
-    for _ in 0..<10 where weakStore != nil {
-      await Task.yield()
-    }
-
+    await waitUntil { weakStore == nil }
     #expect(weakStore == nil)
   }
 }

@@ -50,7 +50,7 @@ extension LauncherStoreTests {
 
     store.updateQuery("gh swift testing")
     store.openSelectedResult()
-    while events.isEmpty { await Task.yield() }
+    await waitUntil { !events.isEmpty }
 
     #expect(
       opener.opened.map(\.url.absoluteString) == ["https://github.com/search?q=swift%20testing"]
@@ -82,7 +82,7 @@ extension LauncherStoreTests {
     store.updateQuery("safari")
     #expect(store.selectedResultID == .application(safari.id))
     store.openWebSearch()
-    while opener.opened.isEmpty { await Task.yield() }
+    await waitUntil { !opener.opened.isEmpty }
     #expect(opener.opened.map(\.url.absoluteString) == ["https://duckduckgo.com/?q=safari"])
 
     settings.setWebSearchQuicklink(id: nil)
@@ -123,7 +123,7 @@ extension LauncherStoreTests {
 
     store.updateQuery("gh swift")
     store.openSelectedResult()
-    while store.actionErrorMessage == nil { await Task.yield() }
+    await waitUntil { store.actionErrorMessage != nil }
 
     #expect(store.actionErrorMessage == "Couldn’t open GitHub. Launch failed")
     #expect(store.query == "gh swift")

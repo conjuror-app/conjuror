@@ -57,9 +57,7 @@ struct FileSearchServiceTests {
     )
     let resultsTask = Task { try await operation.results() }
 
-    while !metadataQuery.didStart {
-      await Task.yield()
-    }
+    await waitUntil { metadataQuery.didStart }
 
     metadataQuery.stubResultCount = 1
     NotificationCenter.default.post(

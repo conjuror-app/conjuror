@@ -138,9 +138,7 @@ extension LauncherStoreTests {
     #expect(store.selectedResultID == .application(beta.id))
     store.openSelectedResult()
 
-    while history.load()[beta.persistenceKey] == nil {
-      await Task.yield()
-    }
+    await waitUntil { history.load()[beta.persistenceKey] != nil }
 
     #expect(store.query.isEmpty)
     #expect(store.actionErrorMessage == nil)
@@ -240,9 +238,7 @@ extension LauncherStoreTests {
 
     store.open(applications[1])
 
-    while store.filteredApplications.first != applications[1] {
-      await Task.yield()
-    }
+    await waitUntil { store.filteredApplications.first == applications[1] }
 
     #expect(store.filteredApplications == [applications[1], applications[0]])
     #expect(store.selectedResultID == .application(applications[1].id))
@@ -283,9 +279,7 @@ extension LauncherStoreTests {
 
     store.openSelectedResult()
     #expect(didStartLaunch)
-    while store.actionErrorMessage == nil {
-      await Task.yield()
-    }
+    await waitUntil { store.actionErrorMessage != nil }
 
     #expect(store.query == "alpha")
     #expect(store.actionErrorMessage == "Couldn’t open Alpha. Launch failed")
@@ -307,9 +301,7 @@ extension LauncherStoreTests {
     store.query = "beta"
     store.openSelectedResult()
 
-    while store.actionErrorMessage == nil {
-      await Task.yield()
-    }
+    await waitUntil { store.actionErrorMessage != nil }
 
     let focusRequest = store.focusRequest
 
