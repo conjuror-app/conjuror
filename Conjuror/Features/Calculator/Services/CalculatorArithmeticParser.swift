@@ -12,8 +12,6 @@ struct CalculatorParser {
     "π": Double.pi,
   ]
 
-  private static let functions = Set(["abs", "sqrt"])
-
   private(set) var hasCalculatorIntent = false
 
   private let tokens: [CalculatorToken]
@@ -77,59 +75,28 @@ struct CalculatorParser {
     }
 
     while true {
-      let operation = currentToken
-
-      if operation == .multiply || operation == .divide
-        || operation == .modulo || operation == .of
-      {
-        hasCalculatorIntent = true
+      let combine: (Double, Double) -> Double?
+      switch currentToken {
+      case .multiply, .of:
         advance()
-
-        guard let right = parseUnary() else {
-          return nil
-        }
-
-        switch operation {
-        case .multiply, .of:
-          left = ParsedValue(
-            number: left.number * right.number,
-            isPercent: false
-          )
-        case .divide:
-          guard right.number != 0 else {
-            return nil
-          }
-
-          left = ParsedValue(
-            number: left.number / right.number,
-            isPercent: false
-          )
-        case .modulo:
-          guard right.number != 0 else {
-            return nil
-          }
-
-          left = ParsedValue(
-            number: left.number.truncatingRemainder(dividingBy: right.number),
-            isPercent: false
-          )
-        default:
-          return nil
-        }
-      } else if startsImplicitMultiplication(currentToken) {
-        hasCalculatorIntent = true
-
-        guard let right = parseUnary() else {
-          return nil
-        }
-
-        left = ParsedValue(
-          number: left.number * right.number,
-          isPercent: false
-        )
-      } else {
+        combine = { $0 * $1 }
+      case .divide:
+        advance()
+        combine = { $1 == 0 ? nil : $0 / $1 }
+      case .modulo:
+        advance()
+        combine = { $1 == 0 ? nil : $0.truncatingRemainder(dividingBy: $1) }
+      case .leftParenthesis, .identifier:
+        combine = { $0 * $1 }
+      default:
         return left
       }
+
+      hasCalculatorIntent = true
+      guard let right = parseUnary(), let number = combine(left.number, right.number) else {
+        return nil
+      }
+      left = ParsedValue(number: number, isPercent: false)
     }
   }
 
@@ -224,8 +191,11 @@ struct CalculatorParser {
       return ParsedValue(number: constant, isPercent: false)
     }
 
-    guard Self.functions.contains(name) else {
-      return nil
+    let function: (Double) -> Double?
+    switch name {
+    case "abs": function = { Swift.abs($0) }
+    case "sqrt": function = { $0 >= 0 ? Foundation.sqrt($0) : nil }
+    default: return nil
     }
 
     hasCalculatorIntent = true
@@ -250,31 +220,8 @@ struct CalculatorParser {
       argument = parsedArgument
     }
 
-    let number: Double
-
-    switch name {
-    case "abs": number = Swift.abs(argument.number)
-    case "sqrt":
-      guard argument.number >= 0 else {
-        return nil
-      }
-
-      number = Foundation.sqrt(argument.number)
-    default: return nil
-    }
-
+    guard let number = function(argument.number) else { return nil }
     return ParsedValue(number: number, isPercent: false)
-  }
-
-  private func startsImplicitMultiplication(_ token: CalculatorToken) -> Bool {
-    switch token {
-    case .leftParenthesis:
-      true
-    case .identifier(let name):
-      Self.constants[name] != nil || Self.functions.contains(name)
-    default:
-      false
-    }
   }
 
   private mutating func advance() {

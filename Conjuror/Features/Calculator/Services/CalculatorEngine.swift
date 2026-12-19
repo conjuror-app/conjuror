@@ -98,8 +98,7 @@ enum CalculatorInput {
     let normalized = normalizeConversion(expression)
 
     guard
-      let connector = normalized.range(of: " to ", options: .caseInsensitive)
-        ?? normalized.range(of: " in ", options: .caseInsensitive)
+      let connector = normalized.firstMatch(of: #/ (?:to|in) /#.ignoresCase())?.range
     else {
       return (normalized, nil)
     }

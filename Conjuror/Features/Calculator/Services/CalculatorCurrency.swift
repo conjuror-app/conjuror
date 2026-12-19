@@ -49,24 +49,11 @@ struct CalculatorCurrencyEvaluator {
 
     if let right {
       let (target, chainedTarget) = CalculatorInput.splitConversion(right)
-      let (amountText, chainedSource) = CalculatorInput.splitConversion(left)
 
       if let chainedTarget {
-        guard chainedSource == nil,
-          let amount = arithmeticValue(left),
+        guard let amount = arithmeticValue(left),
           let sourceCode = currencyCode(target),
           let targetCode = currencyCode(chainedTarget)
-        else {
-          return nil
-        }
-
-        return Conversion(amount: amount, sourceCode: sourceCode, targetCode: targetCode)
-      }
-
-      if let chainedSource {
-        guard let amount = arithmeticValue(amountText),
-          let sourceCode = currencyCode(chainedSource),
-          let targetCode = currencyCode(right)
         else {
           return nil
         }

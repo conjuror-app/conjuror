@@ -40,14 +40,6 @@ struct CalculatorTimeZoneEvaluator {
   let currentDate: Date
   let currentTimeZone: TimeZone
 
-  init(
-    currentDate: Date = Date(),
-    currentTimeZone: TimeZone = .current
-  ) {
-    self.currentDate = currentDate
-    self.currentTimeZone = currentTimeZone
-  }
-
   func evaluate(_ expression: String) -> CalculatorResult? {
     guard let conversion = parse(expression),
       let date = date(for: conversion.time, in: conversion.sourceTimeZone)
@@ -128,45 +120,14 @@ struct CalculatorTimeZoneEvaluator {
   }
 
   private func parseTime(_ text: String) -> ParsedTime? {
-    let pattern = #"^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$"#
+    let pattern = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/.ignoresCase()
+    guard let match = text.wholeMatch(of: pattern),
+      let hour = Int(match.1), let minute = Int(match.2 ?? "0"), minute < 60
+    else { return nil }
 
-    guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive)
-    else {
-      return nil
-    }
-
-    let range = NSRange(text.startIndex..., in: text)
-
-    guard let match = regex.firstMatch(in: text, range: range),
-      match.range == range,
-      let hourRange = Range(match.range(at: 1), in: text),
-      let hour = Int(text[hourRange])
-    else {
-      return nil
-    }
-
-    let minute: Int
-
-    if let minuteRange = Range(match.range(at: 2), in: text) {
-      guard let parsedMinute = Int(text[minuteRange]) else {
-        return nil
-      }
-
-      minute = parsedMinute
-    } else {
-      minute = 0
-    }
-
-    guard minute < 60 else {
-      return nil
-    }
-
-    if let meridiemRange = Range(match.range(at: 3), in: text) {
-      guard (1...12).contains(hour) else {
-        return nil
-      }
-
-      let meridiem = text[meridiemRange].lowercased()
+    if let suffix = match.3 {
+      guard (1...12).contains(hour) else { return nil }
+      let meridiem = suffix.lowercased()
       let normalizedHour = (hour % 12) + (meridiem == "pm" ? 12 : 0)
 
       return ParsedTime(hour: normalizedHour, minute: minute, usesTwelveHourClock: true)
