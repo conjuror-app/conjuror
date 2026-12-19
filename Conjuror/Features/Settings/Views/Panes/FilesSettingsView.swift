@@ -5,32 +5,20 @@ struct FilesSettingsView: View {
   @ObservedObject var hotKeyStore: HotKeyStore
 
   var body: some View {
-    SettingsPane {
-      SettingsHeroCard(
-        section: .files,
-        title: "Files",
-        status: store.isFilesModuleEnabled
-          ? "Searching Spotlight-indexed files and folders."
-          : "Off. Turn on to search files and folders from the launcher.",
-        isOn: Binding(
-          get: { store.isFilesModuleEnabled },
-          set: { isEnabled in
-            store.setFilesModuleEnabled(isEnabled)
-            hotKeyStore.register()
-          }
-        )
-      )
-
-      if store.isFilesModuleEnabled {
-        SettingsGroup(title: "Launcher") {
-          ModeShortcutSettingsRow(
-            description: "Open the launcher directly in files mode.",
-            action: .files,
-            store: store,
-            hotKeyStore: hotKeyStore
-          )
-        }
-
+    ModeSettingsPane(
+      store: store,
+      hotKeyStore: hotKeyStore,
+      section: .files,
+      title: "Files",
+      status: store.isFilesModuleEnabled
+        ? "Searching Spotlight-indexed files and folders."
+        : "Off. Turn on to search files and folders from the launcher.",
+      isOn: Binding(get: { store.isFilesModuleEnabled }, set: { store.setFilesModuleEnabled($0) }),
+      action: .files,
+      shortcutDescription: "Open the launcher directly in files mode.",
+      footer: { EmptyView() },
+      rows: { EmptyView() },
+      groups: {
         SettingsGroup(title: "Folder access") {
           SettingsRow(
             title: "Protected folders",
@@ -48,6 +36,6 @@ struct FilesSettingsView: View {
           }
         }
       }
-    }
+    )
   }
 }

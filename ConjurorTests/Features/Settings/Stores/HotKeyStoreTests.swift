@@ -276,11 +276,9 @@ struct HotKeyStoreTests {
     #expect(emojiRegistration != nil)
 
     settingsStore.setEmojiModeEnabled(false)
-    store.register()
     #expect(emojiRegistration == nil)
 
     settingsStore.setEmojiModeEnabled(true)
-    store.register()
     #expect(emojiRegistration != nil)
   }
 

@@ -7,21 +7,21 @@ struct ClipboardSettingsView: View {
   @ObservedObject var hotKeyStore: HotKeyStore
 
   var body: some View {
-    SettingsPane {
-      SettingsHeroCard(
-        section: .clipboard,
-        title: "Clipboard history",
-        status: store.isClipboardHistoryEnabled
-          ? "Keeping text you copy so you can search and paste it again."
-          : "Off. Turn on to search and paste text you copied.",
-        isOn: Binding(
-          get: { store.isClipboardHistoryEnabled },
-          set: { isEnabled in
-            store.setClipboardHistoryEnabled(isEnabled)
-            hotKeyStore.register()
-          }
-        )
-      ) {
+    ModeSettingsPane(
+      store: store,
+      hotKeyStore: hotKeyStore,
+      section: .clipboard,
+      title: "Clipboard history",
+      status: store.isClipboardHistoryEnabled
+        ? "Keeping text you copy so you can search and paste it again."
+        : "Off. Turn on to search and paste text you copied.",
+      isOn: Binding(
+        get: { store.isClipboardHistoryEnabled },
+        set: { store.setClipboardHistoryEnabled($0) }
+      ),
+      action: .clipboard,
+      shortcutDescription: "Open the launcher directly in clipboard history.",
+      footer: {
         SettingsNote(
           text:
             "History stays on this Mac. Conjuror skips text from password managers and anything an app marks as secret. Turning history off deletes it."
@@ -34,35 +34,26 @@ struct ClipboardSettingsView: View {
             style: .warning
           )
         }
-      }
+      },
+      rows: {
+        SettingsRow(
+          title: "Paste into apps",
+          description: canPaste
+            ? "Return pastes the selected item into the app you were using."
+            : "Allow Accessibility access so Return can paste. Until then, Return only copies."
+        ) {
+          HStack(spacing: 10) {
+            PermissionStatusLabel(status: canPaste ? .allowed : .notAllowed)
 
-      if store.isClipboardHistoryEnabled {
-        SettingsGroup(title: "Launcher") {
-          ModeShortcutSettingsRow(
-            description: "Open the launcher directly in clipboard history.",
-            action: .clipboard,
-            store: store,
-            hotKeyStore: hotKeyStore
-          )
-
-          SettingsRow(
-            title: "Paste into apps",
-            description: canPaste
-              ? "Return pastes the selected item into the app you were using."
-              : "Allow Accessibility access so Return can paste. Until then, Return only copies."
-          ) {
-            HStack(spacing: 10) {
-              PermissionStatusLabel(status: canPaste ? .allowed : .notAllowed)
-
-              if !canPaste {
-                Button("Grant Access") {
-                  KeystrokeClipboardPaster.requestAccess()
-                }
+            if !canPaste {
+              Button("Grant Access") {
+                KeystrokeClipboardPaster.requestAccess()
               }
             }
           }
         }
-
+      },
+      groups: {
         SettingsGroup(title: "History") {
           SettingsRow(
             title: "Keep history for",
@@ -102,7 +93,7 @@ struct ClipboardSettingsView: View {
           }
         }
       }
-    }
+    )
     .onAppear(perform: refreshAccess)
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))
     { _ in

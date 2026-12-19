@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 @MainActor
@@ -27,6 +28,7 @@ final class HotKeyStore: ObservableObject {
   private let registrationFactory: RegistrationFactory
   private var registrations = [HotKeyTarget: AnyObject]()
   private var registrationFailures = [HotKeyTarget: String]()
+  private var modeSubscription: AnyCancellable?
   private var isRecording = false
 
   init(
@@ -41,6 +43,13 @@ final class HotKeyStore: ObservableObject {
     self.settingsStore = settingsStore
     self.onHotKeyPressed = onHotKeyPressed
     self.registrationFactory = registrationFactory
+    modeSubscription = settingsStore.$enabledModes.dropFirst().sink { [weak self] _ in
+      guard let self, !isRecording else { return }
+      let assigned = Set(assignedConfigurations().map { $0.0 })
+      registrations = registrations.filter { assigned.contains($0.key) }
+      registrationFailures = registrationFailures.filter { assigned.contains($0.key) }
+      registerMissing()
+    }
   }
 
   func register() {
