@@ -74,15 +74,50 @@ struct ChatStoreTests {
     #expect(chat.copyableReply == "Reply 1")
   }
 
+  @Test("Stop discards only the interrupted reply and restores the last answer")
+  func stopDuringReply() async {
+    let model = TestModel()
+    let chat = ChatStore(model: model)
+    #expect(!chat.submit(" \n "))
+    #expect(chat.submit("First"))
+    await chat.generation?.value
+    model.onPartialReply = {
+      #expect(!chat.submit("Ignored"))
+      #expect(chat.copyableReply == nil)
+      chat.stop()
+    }
+    #expect(chat.submit("Second"))
+    await chat.generation?.value
+    #expect(model.prompts == ["First", "Second"])
+    #expect(chat.turns.map(\.prompt) == ["First"])
+    #expect(chat.copyableReply == "Reply 1")
+  }
+
+  @Test("Failed generation clears partial output and reports the model's reason")
+  func generationError() async {
+    let model = TestModel()
+    let chat = ChatStore(model: model)
+    model.onPartialReply = {
+      model.unavailableReason = "Model offline"
+      throw TestError.launchFailed
+    }
+    #expect(chat.submit("Hello"))
+    await chat.generation?.value
+    #expect(chat.turns.last?.reply == "")
+    #expect(chat.turns.last?.error == "Model offline")
+    #expect(chat.copyableReply == nil)
+    #expect(chat.generation == nil)
+  }
+
   private final class TestModel: ChatModel {
     var unavailableReason: String?
     var prompts: [String] = []
-    var onPartialReply: (() -> Void)?
+    var onPartialReply: (() throws -> Void)?
 
     func respond(to prompt: String, update: (String) -> Void) async throws {
       prompts.append(prompt)
       update("Reply")
-      onPartialReply?()
+      try onPartialReply?()
       update("Reply \(prompts.count)")
     }
 

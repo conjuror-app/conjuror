@@ -5,6 +5,17 @@ import Testing
 
 @MainActor
 extension LauncherStoreTests {
+  @Test("History keeps the last 30 distinct selections, newest first")
+  func testEmojiHistoryLimit() {
+    let defaults = makeTestUserDefaults()
+    let history = EmojiHistoryStore(userDefaults: defaults)
+    let emoji = Array(Emoji.catalog.prefix(31))
+    for item in emoji { history.record(item) }
+    history.record(emoji[1])
+    let restored = EmojiHistoryStore(userDefaults: defaults)
+    #expect(restored.load() == [emoji[1].value] + emoji.dropFirst(2).reversed().map(\.value))
+  }
+
   @Test("Preferred skin tone replaces tone-capable base emoji")
   func testPreferredSkinTone() {
     let settings = SettingsStore(userDefaults: makeTestUserDefaults())

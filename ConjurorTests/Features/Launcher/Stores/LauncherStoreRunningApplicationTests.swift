@@ -92,6 +92,27 @@ extension LauncherStoreTests {
     #expect(store.pendingConfirmation == nil)
   }
 
+  @Test("Hide, hide others and relaunch target the selected process")
+  func testSelectedProcessActions() async {
+    let controller = RunningApplicationControllerStub([
+      runningCandidate(10, "Notes"), runningCandidate(11, "Safari"),
+    ])
+    var events = [LauncherEvent]()
+    let store = makeStore(runningApplicationController: controller, onEvent: { events.append($0) })
+    store.updateQuery("@safari")
+    store.perform(.hide)
+    #expect(store.query == "safari")
+    #expect(events.isEmpty)
+    store.perform(.hideOthers)
+    #expect(store.query.isEmpty)
+    #expect(events == [.runningApplicationActivated])
+    store.updateQuery("@notes")
+    store.perform(.relaunch)
+    await waitUntil { controller.calls.count == 3 }
+    #expect(controller.calls == ["hide 11", "hideOthers 11", "relaunch 10"])
+    #expect(events == [.runningApplicationActivated, .runningApplicationActivated])
+  }
+
   @Test("Quit All confirms the listed apps and leaves Finder running")
   func testQuitAll() {
     let controller = RunningApplicationControllerStub([

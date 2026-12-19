@@ -25,6 +25,28 @@ struct LauncherPanelTests {
   }
 
   @MainActor
+  @Test("Clipboard deletion is mode-specific and repeated web search is suppressed")
+  func testPanelShortcuts() {
+    let panel = makePanel()
+    defer { panel.close() }
+    var actions = [String]()
+    panel.onOpenSettings = { actions.append("settings") }
+    panel.onDeleteClipboardItem = { actions.append("delete") }
+    panel.onOpenWebSearch = { actions.append("search") }
+    let delete = keyEvent("x", modifiers: .control)
+    #expect(!panel.performKeyEquivalent(with: delete))
+    panel.handlesClipboardCommands = { true }
+    #expect(panel.performKeyEquivalent(with: delete))
+    #expect(panel.performKeyEquivalent(with: keyEvent(",", modifiers: [.command, .capsLock])))
+    for repeating in [false, true] {
+      panel.sendEvent(
+        keyEvent("\r", keyCode: UInt16(kVK_Return), modifiers: .option, repeating: repeating)
+      )
+    }
+    #expect(actions == ["delete", "settings", "search"])
+  }
+
+  @MainActor
   @Test("The panel preserves arrow-key navigation")
   func testPanelPreservesArrowKeyNavigation() {
     let panel = makePanel()
@@ -34,6 +56,11 @@ struct LauncherPanelTests {
 
     panel.sendEvent(keyEvent("", keyCode: UInt16(kVK_DownArrow)))
 
+    let editor = RecordingTextView()
+    panel.contentView?.addSubview(editor)
+    #expect(panel.makeFirstResponder(editor))
+    editor.marked = true
+    panel.sendEvent(keyEvent("", keyCode: UInt16(kVK_DownArrow)))
     #expect(directions == [.down])
   }
 
@@ -161,7 +188,8 @@ struct LauncherPanelTests {
   private func keyEvent(
     _ characters: String,
     keyCode: UInt16 = 0,
-    modifiers: NSEvent.ModifierFlags = []
+    modifiers: NSEvent.ModifierFlags = [],
+    repeating: Bool = false
   ) -> NSEvent {
     NSEvent.keyEvent(
       with: .keyDown,
@@ -172,7 +200,7 @@ struct LauncherPanelTests {
       context: nil,
       characters: characters,
       charactersIgnoringModifiers: characters,
-      isARepeat: false,
+      isARepeat: repeating,
       keyCode: keyCode
     )!
   }
@@ -180,6 +208,8 @@ struct LauncherPanelTests {
 
 private final class RecordingTextView: NSTextView {
   var actions: [String] = []
+  var marked = false
+  override func hasMarkedText() -> Bool { marked }
 
   override func copy(_ sender: Any?) { actions.append("copy") }
   override func cut(_ sender: Any?) { actions.append("cut") }

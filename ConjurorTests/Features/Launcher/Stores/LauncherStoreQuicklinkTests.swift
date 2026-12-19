@@ -41,7 +41,12 @@ extension LauncherStoreTests {
   func testKeywordCompletesThenOpens() async {
     let opener = RecordingQuicklinkOpener()
     var events = [LauncherEvent]()
-    let store = makeStore(openQuicklink: opener.open, onEvent: { events.append($0) })
+    let history = RecencyStore.quicklinkOpens(userDefaults: makeTestUserDefaults())
+    let store = makeStore(
+      openQuicklink: opener.open,
+      quicklinkHistory: history,
+      onEvent: { events.append($0) }
+    )
 
     store.updateQuery("gh")
     store.openSelectedResult()
@@ -57,6 +62,8 @@ extension LauncherStoreTests {
     )
     #expect(opener.opened.map(\.target) == [.defaultApplication])
     #expect(events == [.quicklinkOpened])
+    let github = Quicklink.builtIns.first { $0.keyword == "gh" }!
+    #expect(history.load()[github.id.uuidString] != nil)
     #expect(store.query.isEmpty)
   }
 
@@ -114,6 +121,20 @@ extension LauncherStoreTests {
 
     #expect(store.filteredQuicklinks.isEmpty)
     #expect(store.selectedResultID == .webSearch)
+  }
+
+  @Test("Invalid quicklinks preserve the query and skip opening and history")
+  func testInvalidQuicklink() {
+    let opener = RecordingQuicklinkOpener()
+    let history = RecencyStore.quicklinkOpens(userDefaults: makeTestUserDefaults())
+    let store = makeStore(openQuicklink: opener.open, quicklinkHistory: history)
+    store.updateQuery("broken")
+    let link = Quicklink(name: "Broken", urlTemplate: "missing-scheme")
+    store.open(QuicklinkMatcher.Match(quicklink: link, argument: ""))
+    #expect(store.actionErrorMessage == "Couldn’t open Broken. Its URL isn’t valid.")
+    #expect(store.query == "broken")
+    #expect(opener.opened.isEmpty)
+    #expect(history.load().isEmpty)
   }
 
   @Test("A failed quicklink open shows an error and keeps the query")
