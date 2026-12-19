@@ -110,25 +110,19 @@ struct LauncherResultsView: View {
         message: store.query.isEmpty ? "Copy some text to see it here" : "No matches"
       )
     } else {
-      HStack(spacing: 0) {
-        resultsScrollView {
-          ForEach(store.filteredClipboardItems) { item in
-            ClipboardResultRow(
-              item: item,
-              isSelected: store.selectedResultID == .clipboardItem(item.id),
-              actionTitle: store.clipboardActionTitle,
-              onHover: { store.selectOnHover(.clipboardItem(item.id)) },
-              onSelect: { store.paste(item) }
-            )
-            .id(LauncherResultID.clipboardItem(item.id))
-          }
+      splitResultsView {
+        ForEach(store.filteredClipboardItems) { item in
+          ClipboardResultRow(
+            item: item,
+            isSelected: store.selectedResultID == .clipboardItem(item.id),
+            actionTitle: store.clipboardActionTitle,
+            onHover: { store.selectOnHover(.clipboardItem(item.id)) },
+            onSelect: { store.paste(item) }
+          )
+          .id(LauncherResultID.clipboardItem(item.id))
         }
-        .frame(width: LauncherLayout.splitListWidth)
-
-        Divider()
-
+      } detail: {
         clipboardDetailPane(store.selectedClipboardItem)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
   }
@@ -188,24 +182,18 @@ struct LauncherResultsView: View {
         message: fileEmptyStateMessage
       )
     } else {
-      HStack(spacing: 0) {
-        resultsScrollView {
-          ForEach(store.fileResults) { file in
-            FileResultRow(
-              result: file,
-              isSelected: store.selectedResultID == .file(file.id),
-              onHover: { store.selectOnHover(.file(file.id)) },
-              onOpen: { store.open(file) }
-            )
-            .id(LauncherResultID.file(file.id))
-          }
+      splitResultsView {
+        ForEach(store.fileResults) { file in
+          FileResultRow(
+            result: file,
+            isSelected: store.selectedResultID == .file(file.id),
+            onHover: { store.selectOnHover(.file(file.id)) },
+            onOpen: { store.open(file) }
+          )
+          .id(LauncherResultID.file(file.id))
         }
-        .frame(width: LauncherLayout.splitListWidth)
-
-        Divider()
-
+      } detail: {
         fileDetailPane(store.selectedFileResult)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
   }
@@ -293,6 +281,18 @@ struct LauncherResultsView: View {
     .id(id)
   }
 
+  private func splitResultsView<Rows: View, Detail: View>(
+    @ViewBuilder rows: @escaping () -> Rows,
+    @ViewBuilder detail: () -> Detail
+  ) -> some View {
+    HStack(spacing: 0) {
+      resultsScrollView(content: rows)
+        .frame(width: LauncherLayout.splitListWidth)
+      Divider()
+      detail().frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+  }
+
   private func resultsScrollView<Content: View>(
     horizontalPadding: CGFloat = LauncherLayout.resultsPadding,
     @ViewBuilder content: @escaping () -> Content
@@ -328,7 +328,7 @@ struct LauncherResultsView: View {
         InlineSecondaryHint(keys: "⌘↵", title: "Copy")
       }
 
-      InlineActionPill(title: store.pastesIntoPreviousApp ? "Paste" : "Copy")
+      InlineActionPill(title: store.clipboardActionTitle)
     }
     .padding(.horizontal, 10)
     .frame(height: LauncherLayout.emojiInlineBarHeight - 4)

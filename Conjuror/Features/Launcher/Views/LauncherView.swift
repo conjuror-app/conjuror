@@ -29,11 +29,11 @@ struct LauncherView: View {
           .padding(.horizontal, usesSplitDetail ? 0 : LauncherLayout.contentHorizontalPadding)
 
         if let hotKeyErrorMessage = hotKeyStore.registrationErrorMessage {
-          statusMessage(
+          statusBar(
             hotKeyErrorMessage,
             systemImage: "keyboard.badge.exclamationmark",
             color: .orange
-          )
+          ) { EmptyView() }
         }
 
         LauncherResultsView(store: store)
@@ -140,15 +140,7 @@ struct LauncherView: View {
   }
 
   private func actionError(_ message: String) -> some View {
-    HStack(spacing: 6) {
-      Image(systemName: "exclamationmark.circle")
-        .foregroundStyle(.red)
-
-      Text(message)
-        .lineLimit(1)
-
-      Spacer()
-
+    statusBar(message, systemImage: "exclamationmark.circle", color: .red) {
       Button {
         store.clearActionError()
       } label: {
@@ -157,42 +149,26 @@ struct LauncherView: View {
       .buttonStyle(.plain)
       .help("Dismiss error")
     }
-    .font(.caption)
-    .padding(.horizontal, 12)
-    .frame(height: LauncherLayout.statusHeight)
-    .background(.red.opacity(0.06))
   }
 
   private func confirmationBar(_ confirmation: RunningApplicationConfirmation) -> some View {
-    HStack(spacing: 6) {
-      Image(systemName: "exclamationmark.triangle")
-        .foregroundStyle(.red)
-
-      Text(confirmation.message)
-        .lineLimit(1)
-        .truncationMode(.tail)
-
-      Spacer()
-
+    statusBar(confirmation.message, systemImage: "exclamationmark.triangle", color: .red) {
       Button("Cancel", action: store.cancelPendingAction)
         .help("Cancel (Esc)")
 
       Button(confirmation.confirmTitle, role: .destructive, action: store.confirmPendingAction)
         .help("\(confirmation.confirmTitle) (Return)")
     }
-    .font(.caption)
     .controlSize(.small)
-    .padding(.horizontal, 12)
-    .frame(height: LauncherLayout.statusHeight)
-    .background(.red.opacity(0.06))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(confirmation.message)
   }
 
-  private func statusMessage(
+  private func statusBar<Actions: View>(
     _ message: String,
     systemImage: String,
-    color: Color
+    color: Color,
+    @ViewBuilder actions: () -> Actions
   ) -> some View {
     HStack(spacing: 6) {
       Image(systemName: systemImage)
@@ -202,6 +178,7 @@ struct LauncherView: View {
         .lineLimit(1)
 
       Spacer()
+      actions()
     }
     .font(.caption)
     .padding(.horizontal, 12)
