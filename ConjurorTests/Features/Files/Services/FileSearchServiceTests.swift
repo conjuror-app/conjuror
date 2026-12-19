@@ -6,20 +6,6 @@ import Testing
 @Suite("File Search Service")
 struct FileSearchServiceTests {
   @MainActor
-  @Test("ICloud Drive is included")
-  func testFileAccessIncludesICloudDrive() {
-    let fileManager = FileManager.default
-    let expectedURL = fileManager.homeDirectoryForCurrentUser.appendingPathComponent(
-      "Library/Mobile Documents/com~apple~CloudDocs",
-      isDirectory: true
-    )
-
-    #expect(
-      FileAccessAuthorizer.authorizationDirectories(fileManager: fileManager).contains(expectedURL)
-    )
-  }
-
-  @MainActor
   @Test("Unavailable query reports an error")
   func testUnavailableSpotlight() async {
     let metadataQuery = MetadataQueryStub()

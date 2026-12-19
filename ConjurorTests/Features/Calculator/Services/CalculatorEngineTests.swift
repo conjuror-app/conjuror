@@ -66,11 +66,7 @@ struct CalculatorEngineTests {
 
   @Test("Compact formatting uses ten significant digits")
   func testSignificantDigits() {
-    let compactEngine = CalculatorEngine(
-      locale: Locale(identifier: "en_US_POSIX")
-    )
-
-    let result = compactEngine.evaluate("2 / 3")
+    let result = engine.evaluate("2 / 3")
     #expect(result?.display == "0.6666666667")
     #expect(result?.copyText == "0.6666666667")
   }

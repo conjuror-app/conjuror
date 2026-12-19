@@ -19,7 +19,9 @@ struct LauncherPanelTests {
     panel.sendEvent(keyEvent("\t", keyCode: UInt16(kVK_Tab), modifiers: .shift))
     panel.sendEvent(keyEvent("\t", keyCode: UInt16(kVK_Tab), modifiers: .control))
 
-    #expect(directions == [.forward, .backward])
+    panel.sendEvent(keyEvent("\t", keyCode: UInt16(kVK_Tab), modifiers: [.shift, .capsLock]))
+    panel.sendEvent(keyEvent("\t", keyCode: UInt16(kVK_Tab), modifiers: .command))
+    #expect(directions == [.forward, .backward, .backward])
   }
 
   @MainActor

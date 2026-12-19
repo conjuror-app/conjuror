@@ -195,15 +195,4 @@ struct ApplicationSearchTests {
     #expect(result.first == terminal)
   }
 
-  private func application(
-    _ name: String,
-    id: String?,
-    path: String? = nil
-  ) -> InstalledApplication {
-    InstalledApplication(
-      displayName: name,
-      bundleIdentifier: id,
-      url: URL(fileURLWithPath: path ?? "/Applications/\(name).app")
-    )
-  }
 }

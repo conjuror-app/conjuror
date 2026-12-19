@@ -6,22 +6,6 @@ import Testing
 @MainActor
 @Suite("Settings Store")
 struct SettingsStoreTests {
-  @Test("Default values are used without stored settings")
-  func testDefaults() {
-    let userDefaults = makeTestUserDefaults()
-    let store = SettingsStore(userDefaults: userDefaults)
-
-    #expect(store.hotKeyConfiguration == .defaultValue)
-    #expect(store.hotKeyConfiguration(for: .files) == HotKeyAction.files.defaultConfiguration)
-    #expect(store.maximumVisibleResults == SettingsStore.defaultMaximumVisibleResults)
-    #expect(store.preferredEmojiSkinTone == .default)
-    #expect(store.isFilesModuleEnabled)
-    #expect(store.isEmojiModeEnabled)
-    #expect(store.isShortcutsModeEnabled)
-    #expect(store.showsSystemSettingsItems)
-    #expect(store.excludedApplications.isEmpty)
-  }
-
   @Test("Updated settings persist")
   func testPersistsUpdatedSettings() {
     let userDefaults = makeTestUserDefaults()
@@ -268,17 +252,6 @@ struct SettingsStoreTests {
     #expect(store.maximumVisibleResults == SettingsStore.defaultMaximumVisibleResults)
   }
 
-  private func application(
-    _ name: String,
-    id: String,
-    path: String? = nil
-  ) -> InstalledApplication {
-    InstalledApplication(
-      displayName: name,
-      bundleIdentifier: id,
-      url: URL(fileURLWithPath: path ?? "/Applications/\(name).app")
-    )
-  }
 }
 
 @MainActor

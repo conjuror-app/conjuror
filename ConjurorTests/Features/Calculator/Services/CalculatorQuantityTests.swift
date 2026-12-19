@@ -3,12 +3,7 @@ import Testing
 
 @testable import Conjuror
 
-@Suite("Calculator Quantity")
-struct CalculatorQuantityTests {
-  private let engine = CalculatorEngine(
-    locale: Locale(identifier: "en_US_POSIX")
-  )
-
+extension CalculatorEngineTests {
   @Test("Explicit conversions work across supported dimensions")
   func testUnitConversions() {
     #expect(evaluate("10 km to miles") == "6.213711922 mi")
@@ -149,9 +144,5 @@ struct CalculatorQuantityTests {
     #expect(result?.sourceDisplay == "1")
     #expect(result?.display == "0.3937007874")
     #expect(result?.targetBadge == "in")
-  }
-
-  private func evaluate(_ expression: String) -> String? {
-    engine.evaluate(expression)?.copyText
   }
 }

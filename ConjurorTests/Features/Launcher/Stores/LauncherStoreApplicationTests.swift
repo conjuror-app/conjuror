@@ -267,7 +267,7 @@ extension LauncherStoreTests {
     var didStartLaunch = false
     let store = makeStore(
       applications: [application],
-      launchApplication: LauncherStub(error: TestError.launchFailed).open,
+      launchApplication: { _ in throw TestError.launchFailed },
       launchHistory: launchHistory,
       onEvent: { event in
         if event == .launchStarted { didStartLaunch = true }
@@ -294,7 +294,7 @@ extension LauncherStoreTests {
     ]
     let store = makeStore(
       applications: applications,
-      launchApplication: LauncherStub(error: TestError.launchFailed).open,
+      launchApplication: { _ in throw TestError.launchFailed },
     )
     store.loadApplications()
     await waitForApplications(store)

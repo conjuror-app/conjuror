@@ -198,88 +198,41 @@ struct HotKeyStoreTests {
     #expect(store.registrationErrorMessage == "Restore failed")
   }
 
-  @Test("Clipboard history's shortcut is registered only while history is on")
-  func testClipboardShortcutFollowsSetting() {
-    let settingsStore = SettingsStore(userDefaults: makeTestUserDefaults())
-    var registered = [HotKeyConfiguration]()
+  @Test(
+    "Mode shortcuts track availability without disturbing the launcher",
+    arguments: HotKeyAction.allCases.filter { $0.launcherMode != nil }
+  )
+  func testModeShortcut(action: HotKeyAction) throws {
+    let mode = try #require(action.launcherMode)
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    let shortcut = action.defaultConfiguration
+    settings.setHotKeyConfiguration(shortcut, for: action)
+    setMode(mode, enabled: false, in: settings)
+    weak var registration: RegistrationToken?
+    var launcherRegistrations = 0
     let store = HotKeyStore(
-      settingsStore: settingsStore,
-      onHotKeyPressed: { _ in },
-      registrationFactory: { configuration, _ in
-        registered.append(configuration)
-
-        return RegistrationToken()
-      }
-    )
-    let clipboardShortcut = HotKeyAction.clipboard.defaultConfiguration
-
-    store.register()
-    #expect(!registered.contains(clipboardShortcut))
-
-    settingsStore.setClipboardHistoryEnabled(true)
-    store.register()
-    #expect(registered.contains(clipboardShortcut))
-  }
-
-  @Test("Emoji, Files, and Shortcuts hot keys are registered only while their modes are on")
-  func testModeShortcutsFollowSettings() {
-    let settingsStore = SettingsStore(userDefaults: makeTestUserDefaults())
-    settingsStore.setEmojiModeEnabled(false)
-    settingsStore.setFilesModuleEnabled(false)
-    settingsStore.setShortcutsModeEnabled(false)
-    var registered = [HotKeyConfiguration]()
-    let store = HotKeyStore(
-      settingsStore: settingsStore,
-      onHotKeyPressed: { _ in },
-      registrationFactory: { configuration, _ in
-        registered.append(configuration)
-
-        return RegistrationToken()
-      }
-    )
-    let emojiShortcut = HotKeyAction.emoji.defaultConfiguration
-    let filesShortcut = HotKeyAction.files.defaultConfiguration
-    let shortcutsShortcut = HotKeyAction.shortcuts.defaultConfiguration
-
-    store.register()
-    #expect(!registered.contains(emojiShortcut))
-    #expect(!registered.contains(filesShortcut))
-    #expect(!registered.contains(shortcutsShortcut))
-
-    settingsStore.setEmojiModeEnabled(true)
-    settingsStore.setFilesModuleEnabled(true)
-    settingsStore.setShortcutsModeEnabled(true)
-    store.register()
-    #expect(registered.contains(emojiShortcut))
-    #expect(registered.contains(filesShortcut))
-    #expect(registered.contains(shortcutsShortcut))
-    #expect(settingsStore.hotKeyConfiguration(for: .emoji) == emojiShortcut)
-  }
-
-  @Test("Turning a mode off releases its hot key, and turning it on registers it again")
-  func testModeShortcutReleasesWhenTurnedOff() {
-    let settingsStore = SettingsStore(userDefaults: makeTestUserDefaults())
-    let emojiShortcut = HotKeyAction.emoji.defaultConfiguration
-    weak var emojiRegistration: RegistrationToken?
-    let store = HotKeyStore(
-      settingsStore: settingsStore,
+      settingsStore: settings,
       onHotKeyPressed: { _ in },
       registrationFactory: { configuration, _ in
         let token = RegistrationToken()
-        if configuration == emojiShortcut { emojiRegistration = token }
-
+        if configuration == shortcut { registration = token }
+        if configuration == .defaultValue { launcherRegistrations += 1 }
         return token
       }
     )
-
     store.register()
-    #expect(emojiRegistration != nil)
-
-    settingsStore.setEmojiModeEnabled(false)
-    #expect(emojiRegistration == nil)
-
-    settingsStore.setEmojiModeEnabled(true)
-    #expect(emojiRegistration != nil)
+    #expect(registration == nil)
+    setMode(mode, enabled: true, in: settings)
+    #expect(registration != nil)
+    setMode(mode, enabled: false, in: settings)
+    #expect(registration == nil)
+    #expect(settings.hotKeyConfiguration(for: action) == shortcut)
+    store.setShortcutRecording(true)
+    setMode(mode, enabled: true, in: settings)
+    #expect(registration == nil)
+    #expect(launcherRegistrations == 1)
+    store.setShortcutRecording(false)
+    #expect(registration != nil)
   }
 
   @Test("A mode keeps its keys while it's off, so turning it on takes nothing from an app")
@@ -424,13 +377,6 @@ struct HotKeyStoreTests {
     #expect(settingsStore.applicationCustomizations.isEmpty)
   }
 
-  private func application(_ name: String) -> InstalledApplication {
-    InstalledApplication(
-      displayName: name,
-      bundleIdentifier: "dev.example.\(name)",
-      url: URL(fileURLWithPath: "/Applications/\(name).app")
-    )
-  }
 }
 
 private final class RegistrationToken {}

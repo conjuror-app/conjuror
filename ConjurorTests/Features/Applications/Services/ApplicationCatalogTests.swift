@@ -5,26 +5,6 @@ import Testing
 
 @Suite("Application Catalog")
 struct ApplicationCatalogTests {
-  @Test("The user's Applications directory is included in the scan and monitor paths")
-  func testUserApplicationsDirectory() {
-    let directories = ApplicationCatalog.applicationDirectories(mountedVolumeURLs: [])
-    let userApplications = FileManager.default.homeDirectoryForCurrentUser
-      .appendingPathComponent("Applications", isDirectory: true)
-
-    #expect(directories.contains(userApplications))
-  }
-
-  @Test("System CoreServices applications directory is included")
-  func testCoreServicesDirectory() {
-    let directories = ApplicationCatalog.applicationDirectories(mountedVolumeURLs: [])
-
-    #expect(
-      directories.contains(
-        URL(fileURLWithPath: "/System/Library/CoreServices/Applications", isDirectory: true)
-      )
-    )
-  }
-
   @Test("Mounted-volume Applications directories are included")
   func testMountedVolumeDirectory() throws {
     let fileManager = FileManager.default
@@ -46,6 +26,19 @@ struct ApplicationCatalogTests {
     )
 
     #expect(directories.contains(mountedApplications))
+    #expect(
+      directories.contains(
+        fileManager.homeDirectoryForCurrentUser.appendingPathComponent(
+          "Applications",
+          isDirectory: true
+        )
+      )
+    )
+    #expect(
+      directories.contains(
+        URL(fileURLWithPath: "/System/Library/CoreServices/Applications", isDirectory: true)
+      )
+    )
   }
 
   @Test("Helper and background apps are filtered")
@@ -155,22 +148,14 @@ struct ApplicationCatalogTests {
     let appURL =
       temporaryDirectory
       .appendingPathComponent("Safari.app", isDirectory: true)
-    let contentsURL = appURL.appendingPathComponent("Contents", isDirectory: true)
     try fileManager.createDirectory(at: applicationsDirectory, withIntermediateDirectories: true)
-    try fileManager.createDirectory(at: contentsURL, withIntermediateDirectories: true)
-
-    let info: [String: Any] = [
-      "CFBundleIdentifier": "com.apple.Safari",
-      "CFBundleName": "Safari",
-      "CFBundlePackageType": "APPL",
-      "LSUIElement": true,
-    ]
-    let infoData = try PropertyListSerialization.data(
-      fromPropertyList: info,
-      format: .xml,
-      options: 0
+    try createApplication(
+      named: "Safari",
+      bundleIdentifier: "com.apple.Safari",
+      packageType: "APPL",
+      in: temporaryDirectory,
+      isAgent: true
     )
-    try infoData.write(to: contentsURL.appendingPathComponent("Info.plist"))
     let symlinkURL = applicationsDirectory.appendingPathComponent("Safari.app")
     try fileManager.createSymbolicLink(at: symlinkURL, withDestinationURL: appURL)
     try fileManager.setAttributes(
@@ -301,6 +286,7 @@ struct ApplicationCatalogTests {
     bundleIdentifier: String,
     packageType: String?,
     in directory: URL,
+    isAgent: Bool = false,
     executable: Bool = false,
     displayName: String? = nil
   ) throws {
@@ -314,6 +300,7 @@ struct ApplicationCatalogTests {
       "CFBundleIdentifier": bundleIdentifier,
       "CFBundleName": name,
     ]
+    if isAgent { info["LSUIElement"] = true }
     info["CFBundlePackageType"] = packageType
     info["CFBundleDisplayName"] = displayName
 
