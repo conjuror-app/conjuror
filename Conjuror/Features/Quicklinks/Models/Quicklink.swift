@@ -106,9 +106,8 @@ struct Quicklink: Codable, Hashable, Identifiable {
 }
 
 extension Quicklink: SearchIndexable {
-  var searchCandidate: SearchIndex<Quicklink>.Candidate {
-    SearchIndex.Candidate(
-      item: self,
+  var searchCandidate: SearchCandidate {
+    SearchCandidate(
       name: name,
       secondaryText: keyword ?? "",
       recencyKey: id.uuidString,

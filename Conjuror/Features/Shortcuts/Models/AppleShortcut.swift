@@ -13,9 +13,8 @@ struct AppleShortcut: Codable, Identifiable, Hashable, Sendable {
 }
 
 extension AppleShortcut: SearchIndexable {
-  var searchCandidate: SearchIndex<Self>.Candidate {
-    SearchIndex.Candidate(
-      item: self,
+  var searchCandidate: SearchCandidate {
+    SearchCandidate(
       name: name,
       secondaryText: subtitle,
       recencyKey: persistenceKey,

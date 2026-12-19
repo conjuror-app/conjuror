@@ -15,26 +15,12 @@ enum ApplicationSearchResult: Identifiable {
 }
 
 extension ApplicationSearchResult: SearchIndexable {
-  private static func wrapping<Item>(
-    _ candidate: SearchIndex<Item>.Candidate,
-    as item: Self
-  ) -> SearchIndex<Self>.Candidate {
-    SearchIndex.Candidate(
-      item: item,
-      name: candidate.name,
-      secondaryText: candidate.secondaryText,
-      recencyKey: candidate.recencyKey,
-      fallbackRecencyKey: candidate.fallbackRecencyKey,
-      stableKey: candidate.stableKey
-    )
-  }
-
-  var searchCandidate: SearchIndex<Self>.Candidate {
+  var searchCandidate: SearchCandidate {
     switch self {
     case .application(let application):
-      Self.wrapping(application.searchCandidate, as: self)
+      application.searchCandidate
     case .systemCommand(let command):
-      Self.wrapping(command.searchCandidate, as: self)
+      command.searchCandidate
     }
   }
 }

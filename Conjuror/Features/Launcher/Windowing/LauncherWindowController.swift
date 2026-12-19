@@ -82,7 +82,7 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
     }
 
     panel.handlesRunningApplicationCommands = { [weak store] in
-      store?.handlesRunningApplicationCommands == true
+      store?.mode == .running
     }
 
     panel.onRunningApplicationCommand = { [weak store] command in
@@ -90,7 +90,7 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
     }
 
     panel.handlesClipboardCommands = { [weak store] in
-      store?.handlesClipboardCommands == true
+      store?.mode == .clipboard
     }
 
     panel.onDeleteClipboardItem = { [weak store] in

@@ -207,7 +207,6 @@
                     { "path": "LauncherLayout.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherResultsView.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherSearchField.swift", "target-membership": [ "Conjuror/compile-sources" ] },
-                    { "path": "LauncherSurfaceModifier.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "ChatView.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "LauncherView.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "SelectableResultRow.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },

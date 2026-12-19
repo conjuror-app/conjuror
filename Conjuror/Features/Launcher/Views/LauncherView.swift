@@ -8,6 +8,7 @@ struct LauncherView: View {
   let onHeightChange: (CGFloat) -> Void
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: LauncherLayout.cornerRadius, style: .circular)
     VStack(spacing: 0) {
       LauncherSearchField(
         query: Binding(
@@ -49,7 +50,8 @@ struct LauncherView: View {
       height: contentHeight,
       alignment: .top
     )
-    .modifier(LauncherSurfaceModifier())
+    .glassEffect(.regular, in: shape)
+    .clipShape(shape)
     .padding(LauncherLayout.windowMargin)
     .onChange(of: contentHeight) {
       onHeightChange(contentHeight)

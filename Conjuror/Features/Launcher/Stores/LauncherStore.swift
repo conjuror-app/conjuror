@@ -66,14 +66,6 @@ final class LauncherStore: ObservableObject {
       + (webSearchMatch == nil ? 0 : 1)
   }
 
-  var handlesRunningApplicationCommands: Bool {
-    mode == .running
-  }
-
-  var handlesClipboardCommands: Bool {
-    mode == .clipboard
-  }
-
   var pastesIntoPreviousApp: Bool {
     clipboardPaster.canPaste
   }
@@ -519,7 +511,6 @@ final class LauncherStore: ObservableObject {
 
         applicationController.record(key: application.persistenceKey)
         query = ""
-        onEvent(.launchSucceeded)
       },
       onFailure: { [weak self] error in
         self?.actionError = ActionError(
@@ -1206,7 +1197,6 @@ enum LauncherEvent: Equatable {
   case fileOpened
   case itemRevealed
   case launchStarted
-  case launchSucceeded
   case quicklinkOpened
   case runningApplicationActivated
   case shortcutRunStarted
@@ -1217,7 +1207,7 @@ enum LauncherEvent: Equatable {
     case .calculatorResultCopied, .clipboardItemCopied, .clipboardItemPasted, .emojiCopied,
       .emojiPasted, .shortcutRunStarted, .systemCommandStarted:
       true
-    case .fileOpened, .itemRevealed, .launchStarted, .launchSucceeded, .quicklinkOpened,
+    case .fileOpened, .itemRevealed, .launchStarted, .quicklinkOpened,
       .runningApplicationActivated:
       false
     }

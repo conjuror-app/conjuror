@@ -123,13 +123,11 @@ extension LauncherStoreTests {
     let stable = application("Xcode", id: "com.apple.dt.Xcode")
     let beta = application("Xcode-27.1.0-Beta", id: "com.apple.dt.Xcode")
     var launchedURL: URL?
-    var didLaunch = false
     let history = RecencyStore.applicationLaunches(userDefaults: makeTestUserDefaults())
     let store = makeStore(
       applications: [stable, beta],
       launchApplication: { launchedURL = $0.url },
-      launchHistory: history,
-      onEvent: { if $0 == .launchSucceeded { didLaunch = true } }
+      launchHistory: history
     )
     store.loadApplications()
     await waitForApplications(store)
@@ -140,7 +138,7 @@ extension LauncherStoreTests {
     #expect(store.selectedResultID == .application(beta.id))
     store.openSelectedResult()
 
-    while !didLaunch {
+    while history.load()[beta.persistenceKey] == nil {
       await Task.yield()
     }
 
@@ -236,17 +234,13 @@ extension LauncherStoreTests {
       application("Alpha", id: "dev.example.alpha"),
       application("Beta", id: "dev.example.beta"),
     ]
-    var didLaunch = false
-    let store = makeStore(
-      applications: applications,
-      onEvent: { if $0 == .launchSucceeded { didLaunch = true } }
-    )
+    let store = makeStore(applications: applications)
     store.loadApplications()
     await waitForApplications(store)
 
     store.open(applications[1])
 
-    while !didLaunch {
+    while store.filteredApplications.first != applications[1] {
       await Task.yield()
     }
 
@@ -275,15 +269,12 @@ extension LauncherStoreTests {
     let application = application("Alpha", id: "dev.example.alpha")
     let launchHistory = RecencyStore.applicationLaunches(userDefaults: makeTestUserDefaults())
     var didStartLaunch = false
-    var didLaunch = false
     let store = makeStore(
       applications: [application],
       launchApplication: LauncherStub(error: TestError.launchFailed).open,
       launchHistory: launchHistory,
       onEvent: { event in
         if event == .launchStarted { didStartLaunch = true }
-
-        if event == .launchSucceeded { didLaunch = true }
       }
     )
     store.loadApplications()
@@ -298,7 +289,6 @@ extension LauncherStoreTests {
 
     #expect(store.query == "alpha")
     #expect(store.actionErrorMessage == "Couldn’t open Alpha. Launch failed")
-    #expect(!didLaunch)
     #expect(launchHistory.load().isEmpty)
   }
 
