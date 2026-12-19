@@ -335,32 +335,16 @@ struct LauncherStoreTests {
     return settings
   }
 
-  private func setMode(_ mode: LauncherMode, enabled: Bool, in settings: SettingsStore) {
-    switch mode {
-    case .chat: settings.setChatModeEnabled(enabled)
-    case .clipboard: settings.setClipboardHistoryEnabled(enabled)
-    case .emoji: settings.setEmojiModeEnabled(enabled)
-    case .files: settings.setFilesModuleEnabled(enabled)
-    case .shortcuts: settings.setShortcutsModeEnabled(enabled)
-    case .running: settings.setRunningModeEnabled(enabled)
-    case .systemCommands: settings.setSystemCommandsModeEnabled(enabled)
-    case .applications: break
-    }
-  }
-
   func makeStore(
     applications: [InstalledApplication] = [],
     shortcuts: [AppleShortcut] = [],
     settingsStore: SettingsStore? = nil,
     catalog: ApplicationCatalogLoading? = nil,
-    calculator: CalculatorEngine = CalculatorEngine(),
     writeToClipboard: @escaping @MainActor (String) -> Void = { _ in },
-    launchApplication: @escaping @MainActor (InstalledApplication) async throws -> Void =
-      LauncherStub().open,
+    launchApplication: @escaping @MainActor (InstalledApplication) async throws -> Void = { _ in },
     launchHistory: RecencyStore? = nil,
     shortcutCatalog: ShortcutCatalogLoading? = nil,
-    runShortcut: @escaping @MainActor (AppleShortcut) async throws -> Void =
-      ShortcutRunnerStub().run,
+    runShortcut: @escaping @MainActor (AppleShortcut) async throws -> Void = { _ in },
     shortcutRunHistory: RecencyStore? = nil,
     performSystemCommand: @escaping @MainActor (SystemCommand) async throws -> Void = { _ in },
     emojiHistory: EmojiHistoryStore? = nil,
@@ -376,12 +360,11 @@ struct LauncherStoreTests {
     LauncherStore(
       settingsStore: settingsStore ?? SettingsStore(userDefaults: makeTestUserDefaults()),
       catalog: catalog ?? CatalogStub(applications: applications),
-      calculator: calculator,
       writeToClipboard: writeToClipboard,
       launchApplication: launchApplication,
       launchHistory: launchHistory
         ?? RecencyStore.applicationLaunches(userDefaults: makeTestUserDefaults()),
-      shortcutCatalog: shortcutCatalog ?? ShortcutCatalogStub(shortcuts: shortcuts),
+      shortcutCatalog: shortcutCatalog ?? MutableShortcutCatalog(current: shortcuts),
       runShortcut: runShortcut,
       shortcutRunHistory: shortcutRunHistory
         ?? RecencyStore.shortcutRuns(userDefaults: makeTestUserDefaults()),
@@ -402,14 +385,6 @@ struct LauncherStoreTests {
 
   func shortcut(_ name: String, id: String) -> AppleShortcut {
     AppleShortcut(id: id, name: name, subtitle: "", acceptsInput: false)
-  }
-
-  func application(_ name: String, id: String) -> InstalledApplication {
-    InstalledApplication(
-      displayName: name,
-      bundleIdentifier: id,
-      url: URL(fileURLWithPath: "/Applications/\(name).app")
-    )
   }
 
   func waitForApplications(_ store: LauncherStore) async {
@@ -454,18 +429,6 @@ struct FailingCatalogStub: ApplicationCatalogLoading {
   }
 }
 
-struct ShortcutCatalogStub: ShortcutCatalogLoading {
-  let shortcuts: [AppleShortcut]
-
-  func cachedShortcuts() -> [AppleShortcut]? {
-    nil
-  }
-
-  func load() async throws -> [AppleShortcut] {
-    shortcuts
-  }
-}
-
 @MainActor
 final class MutableShortcutCatalog: ShortcutCatalogLoading {
   var cached: [AppleShortcut]?
@@ -488,20 +451,6 @@ final class MutableShortcutCatalog: ShortcutCatalogLoading {
   }
 }
 
-struct ShortcutRunnerStub {
-  var error: Error?
-
-  init(error: Error? = nil) {
-    self.error = error
-  }
-
-  func run(_ shortcut: AppleShortcut) async throws {
-    if let error {
-      throw error
-    }
-  }
-}
-
 @MainActor
 final class RecordingShortcutRunner {
   private(set) var lastRunShortcut: AppleShortcut?
@@ -517,20 +466,6 @@ final class RecordingClipboard {
 
   func write(_ text: String) {
     self.text = text
-  }
-}
-
-struct LauncherStub {
-  var error: Error?
-
-  init(error: Error? = nil) {
-    self.error = error
-  }
-
-  func open(_ application: InstalledApplication) async throws {
-    if let error {
-      throw error
-    }
   }
 }
 

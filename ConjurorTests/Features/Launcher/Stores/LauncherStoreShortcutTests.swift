@@ -28,9 +28,7 @@ extension LauncherStoreTests {
     let guestBedroom = shortcut("Guest Bedroom", id: "guest")
     let runner = RecordingShortcutRunner()
     let store = makeStore(
-      shortcutCatalog: ShortcutCatalogStub(
-        shortcuts: [mainBedroom, guestBedroom]
-      ),
+      shortcuts: [mainBedroom, guestBedroom],
       runShortcut: runner.run,
     )
     store.updateQuery(">bedroom")
@@ -93,7 +91,7 @@ extension LauncherStoreTests {
     let shortcut = shortcut("Lights", id: "lights")
     let store = makeStore(
       shortcuts: [shortcut],
-      runShortcut: ShortcutRunnerStub(error: TestError.launchFailed).run,
+      runShortcut: { _ in throw TestError.launchFailed },
     )
     store.updateQuery(">light")
     await waitForShortcuts(store)

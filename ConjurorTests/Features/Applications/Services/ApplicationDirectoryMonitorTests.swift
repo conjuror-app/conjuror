@@ -28,10 +28,10 @@ struct ApplicationDirectoryMonitorTests {
     let info = ["CFBundleName": "New App", "CFBundlePackageType": "APPL"]
     let data = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
     try data.write(to: contents.appendingPathComponent("Info.plist"))
-    #expect(await waitUntil { names == ["New App"] })
+    await waitUntil { names == ["New App"] }
 
     try fileManager.removeItem(at: app)
-    #expect(await waitUntil { names.isEmpty })
+    await waitUntil { names.isEmpty }
   }
 
   @Test("Monitoring includes application directories created after startup")
@@ -51,7 +51,7 @@ struct ApplicationDirectoryMonitorTests {
       at: applications.appendingPathComponent("New App.app"),
       withIntermediateDirectories: true
     )
-    #expect(await waitUntil { changed })
+    await waitUntil { changed }
   }
 
   @Test("A stopped monitor can watch a different application directory")
@@ -74,16 +74,6 @@ struct ApplicationDirectoryMonitorTests {
       at: second.appendingPathComponent("New App.app"),
       withIntermediateDirectories: true
     )
-    #expect(await waitUntil { changed })
-  }
-
-  private func waitUntil(_ condition: () -> Bool) async -> Bool {
-    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-
-    while !condition(), ContinuousClock.now < deadline {
-      try? await Task.sleep(for: .milliseconds(50))
-    }
-
-    return condition()
+    await waitUntil { changed }
   }
 }
