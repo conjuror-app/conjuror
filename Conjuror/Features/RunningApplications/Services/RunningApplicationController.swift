@@ -88,7 +88,9 @@ struct WorkspaceRunningApplicationController: RunningApplicationControlling {
       let terminated =
         notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
 
-      if terminated?.processIdentifier == processIdentifier { resumer.resume() }
+      if terminated?.processIdentifier == processIdentifier {
+        MainActor.assumeIsolated { resumer.resume() }
+      }
     }
     defer { notificationCenter.removeObserver(observer) }
 
@@ -120,15 +122,12 @@ protocol RunningApplicationControlling {
   func relaunch(_ application: RunningApplication) async throws
 }
 
-private final class ContinuationResumer: @unchecked Sendable {
-  private let lock = NSLock()
+@MainActor
+private final class ContinuationResumer {
   private var continuation: CheckedContinuation<Void, Error>?
   private var pendingResult: Result<Void, Error>?
 
   func start(_ continuation: CheckedContinuation<Void, Error>) {
-    lock.lock()
-    defer { lock.unlock() }
-
     if let pendingResult {
       continuation.resume(with: pendingResult)
     } else {
@@ -145,9 +144,6 @@ private final class ContinuationResumer: @unchecked Sendable {
   }
 
   private func finish(_ result: Result<Void, Error>) {
-    lock.lock()
-    defer { lock.unlock() }
-
     if let continuation {
       self.continuation = nil
       pendingResult = .failure(CancellationError())

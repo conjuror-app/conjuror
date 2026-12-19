@@ -14,7 +14,7 @@ enum SystemAppleEvents {
     let name: String
   }
 
-  private static let permissionErrorCodes: Set<Int> = [
+  static let permissionErrorCodes: Set<Int> = [
     Int(errAEEventNotPermitted),
     Int(errAEEventWouldRequireUserConsent),
     -10004,
