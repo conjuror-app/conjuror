@@ -35,9 +35,7 @@ extension LauncherStoreTests {
     #expect(store.filteredResults.first?.id == .application(slack.id))
 
     store.run(.sleep)
-    while history.load()[SystemCommand.sleep.persistenceKey] == nil {
-      await Task.yield()
-    }
+    await waitUntil { history.load()[SystemCommand.sleep.persistenceKey] != nil }
     store.query = "sl"
 
     #expect(store.filteredResults.first?.id == .systemCommand("sleep"))
@@ -100,9 +98,7 @@ extension LauncherStoreTests {
     #expect(events.isEmpty)
 
     store.openSelectedResult()
-    while performer.commands.isEmpty {
-      await Task.yield()
-    }
+    await waitUntil { !performer.commands.isEmpty }
 
     #expect(performer.commands == [.emptyTrash])
     #expect(events == [.systemCommandStarted])
@@ -144,9 +140,7 @@ extension LauncherStoreTests {
     store.query = "restart"
 
     store.openSelectedResult()
-    while performer.commands.isEmpty {
-      await Task.yield()
-    }
+    await waitUntil { !performer.commands.isEmpty }
 
     #expect(performer.commands == [.restart])
     #expect(events == [.systemCommandStarted])
@@ -165,9 +159,7 @@ extension LauncherStoreTests {
     #expect(store.selectedRevealableURL == nil)
 
     store.run(.toggleDarkMode)
-    while history.load()[SystemCommand.toggleDarkMode.persistenceKey] == nil {
-      await Task.yield()
-    }
+    await waitUntil { history.load()[SystemCommand.toggleDarkMode.persistenceKey] != nil }
 
     #expect(store.mode == .systemCommands)
     #expect(store.filteredSystemCommands.first == .toggleDarkMode)
@@ -184,9 +176,7 @@ extension LauncherStoreTests {
     store.openSelectedResult()
     store.openSelectedResult()
 
-    while store.actionErrorMessage == nil {
-      await Task.yield()
-    }
+    await waitUntil { store.actionErrorMessage != nil }
 
     #expect(
       store.actionErrorMessage

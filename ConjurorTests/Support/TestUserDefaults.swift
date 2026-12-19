@@ -1,12 +1,19 @@
 import Foundation
 
-func makeTestUserDefaults(
-  fileID: String = #fileID,
-  function: String = #function
-) -> UserDefaults {
-  let suiteName = "ConjurorTests.\(fileID).\(function).\(UUID().uuidString)"
-  let userDefaults = UserDefaults(suiteName: suiteName)!
-  userDefaults.removePersistentDomain(forName: suiteName)
+func makeTestUserDefaults() -> UserDefaults {
+  TestUserDefaults(suiteName: "ConjurorTests.\(UUID().uuidString)")!
+}
 
-  return userDefaults
+private final class TestUserDefaults: UserDefaults {
+  private let domain: String
+
+  override init?(suiteName: String?) {
+    guard let suiteName else { return nil }
+    domain = suiteName
+    super.init(suiteName: suiteName)
+  }
+
+  deinit {
+    removePersistentDomain(forName: domain)
+  }
 }

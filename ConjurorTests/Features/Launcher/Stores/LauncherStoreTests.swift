@@ -36,9 +36,7 @@ struct LauncherStoreTests {
     )
     store.updateQuery("/notes")
 
-    while store.isSearchingFiles {
-      try? await Task.sleep(for: .milliseconds(10))
-    }
+    await waitUntil { !store.isSearchingFiles }
 
     #expect(store.mode == .files)
     #expect(store.query == "notes")
@@ -57,7 +55,6 @@ struct LauncherStoreTests {
     let store = makeStore(fileSearcher: fileSearcher)
 
     store.updateQuery("/n")
-    await Task.yield()
 
     #expect(store.mode == .files)
     #expect(!store.isSearchingFiles)
@@ -65,9 +62,7 @@ struct LauncherStoreTests {
 
     store.updateQuery("no")
 
-    while store.isSearchingFiles {
-      try? await Task.sleep(for: .milliseconds(10))
-    }
+    await waitUntil { !store.isSearchingFiles }
 
     #expect(fileSearcher.queries == ["no"])
   }
@@ -219,7 +214,7 @@ struct LauncherStoreTests {
     )
 
     store.loadApplications()
-    await catalog.waitForLoadCount(1)
+    guard await waitUntil({ catalog.loadCount == 1 }) else { return }
 
     store.loadApplications()
     store.loadApplications()
@@ -230,14 +225,12 @@ struct LauncherStoreTests {
       catalog.resumeNext(returning: firstApplications)
     }
 
-    await catalog.waitForLoadCount(2)
+    guard await waitUntil({ catalog.loadCount == 2 }) else { return }
 
     #expect(store.isLoading)
     catalog.resumeNext(returning: refreshedApplications)
 
-    while store.isLoading {
-      await Task.yield()
-    }
+    await waitUntil { !store.isLoading }
 
     let loadCount = catalog.loadCount
     #expect(loadCount == 2)
@@ -361,7 +354,7 @@ struct LauncherStoreTests {
     settingsStore: SettingsStore? = nil,
     catalog: ApplicationCatalogLoading? = nil,
     calculator: CalculatorEngine = CalculatorEngine(),
-    writeToClipboard: @escaping @MainActor (String) -> Void = Pasteboard.write,
+    writeToClipboard: @escaping @MainActor (String) -> Void = { _ in },
     launchApplication: @escaping @MainActor (InstalledApplication) async throws -> Void =
       LauncherStub().open,
     launchHistory: RecencyStore? = nil,
@@ -420,15 +413,11 @@ struct LauncherStoreTests {
   }
 
   func waitForApplications(_ store: LauncherStore) async {
-    while store.isLoading {
-      await Task.yield()
-    }
+    await waitUntil { !store.isLoading }
   }
 
   func waitForShortcuts(_ store: LauncherStore) async {
-    while store.isLoadingShortcuts {
-      await Task.yield()
-    }
+    await waitUntil { !store.isLoadingShortcuts }
   }
 }
 
@@ -578,11 +567,5 @@ private final class ControlledCatalog: ApplicationCatalogLoading {
 
   func cancelNext() {
     continuations.removeFirst().resume(throwing: CancellationError())
-  }
-
-  func waitForLoadCount(_ expectedCount: Int) async {
-    while loadCount < expectedCount {
-      await Task.yield()
-    }
   }
 }
