@@ -34,9 +34,11 @@ struct EmojiRanker {
           score = 0
         } else if candidate.normalizedName.hasPrefix(query) {
           score = 1
-        } else if queryTokens.allSatisfy({ queryToken in
-          candidate.tokens.contains(where: { $0.hasPrefix(queryToken) })
-        }) {
+        } else if !queryTokens.isEmpty,
+          queryTokens.allSatisfy({ queryToken in
+            candidate.tokens.contains(where: { $0.hasPrefix(queryToken) })
+          })
+        {
           score = 2
         } else if candidate.searchableText.contains(query) {
           score = 3
