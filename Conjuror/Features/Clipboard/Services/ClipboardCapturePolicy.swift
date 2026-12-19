@@ -1,5 +1,3 @@
-import Foundation
-
 struct ClipboardCapturePolicy {
   private static let excludedBundleIdentifiers: Set<String> = [
     "com.1password.1password",

@@ -44,7 +44,6 @@ struct QuicklinkResultRow: View {
         HStack(spacing: 7) {
           if isWebSearch {
             InlineSecondaryHint(keys: "⌥↩")
-              .accessibilityLabel("Option-Return")
           }
           InlineActionPill(title: isWebSearch ? "Search" : "Open Link")
         }

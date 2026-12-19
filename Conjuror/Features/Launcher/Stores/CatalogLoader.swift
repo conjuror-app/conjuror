@@ -1,5 +1,3 @@
-import Foundation
-
 @MainActor
 final class CatalogLoader<Value> {
   private var task: Task<Void, Never>?

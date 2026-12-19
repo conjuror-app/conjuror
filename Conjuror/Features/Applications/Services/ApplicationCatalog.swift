@@ -119,12 +119,10 @@ struct ApplicationCatalog: ApplicationCatalogLoading {
         continue
       }
 
-      let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
-
       let topLevelApplications =
         (try? fileManager.contentsOfDirectory(
           at: directory,
-          includingPropertiesForKeys: keys,
+          includingPropertiesForKeys: [],
           options: []
         )) ?? []
       for url in topLevelApplications {
@@ -136,7 +134,7 @@ struct ApplicationCatalog: ApplicationCatalogLoading {
       guard
         let enumerator = fileManager.enumerator(
           at: directory,
-          includingPropertiesForKeys: keys,
+          includingPropertiesForKeys: [],
           options: [.skipsHiddenFiles, .skipsPackageDescendants],
           errorHandler: { _, error in
             enumerationError = error

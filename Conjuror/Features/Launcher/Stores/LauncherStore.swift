@@ -159,7 +159,6 @@ final class LauncherStore: ObservableObject {
   private var webSearchQuicklink: Quicklink?
   private var quicklinkUses: [String: Date]
   private var emojiIndex: EmojiRanker.Index?
-  private var hasLoadedEmoji = false
   private var hasShownCachedShortcuts = false
   private var runningShortcutIDs = Set<AppleShortcut.ID>()
   private var lastPointerLocation: NSPoint?
@@ -742,31 +741,25 @@ final class LauncherStore: ObservableObject {
     actionError = nil
     pendingConfirmation = nil
 
-    if command == .quitAll {
+    let controller = runningApplicationController
+    switch (command, selectedRunningApplication) {
+    case (.quitAll, _):
       let applications = filteredRunningApplications.filter { !$0.isFinder }
       if !applications.isEmpty { pendingConfirmation = .quitAll(applications) }
-
+    case (_, nil):
       return
-    }
-
-    guard let application = selectedRunningApplication else { return }
-
-    let controller = runningApplicationController
-    switch command {
-    case .forceQuit:
+    case (.forceQuit, let application?):
       pendingConfirmation = .forceQuit(application)
-    case .hide:
+    case (.hide, let application?):
       attempt("hide", application, controller.hide)
-    case .hideOthers:
+    case (.hideOthers, let application?):
       guard attempt("hide apps other than", application, controller.hideOthers) else { return }
 
       query = ""
       onEvent(.runningApplicationActivated)
-    case .quit:
+    case (.quit, let application?):
       attempt("quit", application, controller.quit)
-    case .quitAll:
-      break
-    case .relaunch:
+    case (.relaunch, let application?):
       perform(
         operation: { try await controller.relaunch(application) },
         onSuccess: {},
@@ -991,9 +984,8 @@ final class LauncherStore: ObservableObject {
   }
 
   private func loadEmojiIfNeeded() {
-    guard !hasLoadedEmoji else { return }
+    guard emojiIndex == nil else { return }
 
-    hasLoadedEmoji = true
     emojiIndex = EmojiRanker.Index(emoji: Emoji.catalog)
     recentEmoji = Self.emoji(for: emojiHistory.load())
   }

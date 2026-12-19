@@ -1,5 +1,3 @@
-import Foundation
-
 private enum CalculatorRadix: Int {
   case binary = 2
   case octal = 8
@@ -116,9 +114,7 @@ struct CalculatorRadixEvaluator {
     case 1:
       sourceText = parts[0]
 
-      guard let inferredRadix = CalculatorRadix.inferred(from: sourceText),
-        inferredRadix != .decimal
-      else {
+      guard let inferredRadix = CalculatorRadix.inferred(from: sourceText) else {
         return nil
       }
 

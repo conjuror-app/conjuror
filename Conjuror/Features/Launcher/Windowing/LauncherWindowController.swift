@@ -36,7 +36,6 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
   }
 
   private let store: LauncherStore
-  private let settingsStore: SettingsStore
   private let onHide: (_ restoringFocus: Bool) -> Void
   private var resizeWorkItem: DispatchWorkItem?
   private var previousApplication: NSRunningApplication?
@@ -49,7 +48,6 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
     onOpenSettings: @escaping () -> Void
   ) {
     self.store = store
-    self.settingsStore = settingsStore
     self.onHide = onHide
 
     let initialSize = LauncherLayout.windowSize(contentHeight: LauncherLayout.collapsedHeight)

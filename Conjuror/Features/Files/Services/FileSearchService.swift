@@ -89,8 +89,8 @@ enum SpotlightFileSearchError: LocalizedError, Equatable {
 }
 
 @MainActor
-final class SpotlightSearchOperation: @unchecked Sendable {
-  nonisolated private static func result(from value: Any) -> FileSearchResult? {
+final class SpotlightSearchOperation {
+  private static func result(from value: Any) -> FileSearchResult? {
     guard let item = value as? NSMetadataItem,
       let path = item.value(forAttribute: NSMetadataItemPathKey) as? String
     else { return nil }
