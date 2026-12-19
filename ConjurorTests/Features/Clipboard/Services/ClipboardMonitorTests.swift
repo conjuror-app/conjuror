@@ -5,6 +5,14 @@ import Testing
 @MainActor
 @Suite("Clipboard monitor")
 struct ClipboardMonitorTests {
+  @Test("Clipboard limits apply to UTF-8 bytes including multibyte characters")
+  func testByteLimit() {
+    let policy = ClipboardCapturePolicy()
+    let text = String(repeating: "😀", count: 250_000)
+    #expect(policy.capturedText(text)?.utf8.count == 1_000_000)
+    #expect(policy.capturedText(text + "a") == nil)
+  }
+
   @Test("Records text copied after it starts, but not what was already there")
   func testRecordsNewCopies() {
     let pasteboard = FakePasteboard(text: "before")

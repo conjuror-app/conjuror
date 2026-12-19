@@ -49,6 +49,38 @@ struct LauncherStoreTests {
     #expect(store.query.isEmpty)
   }
 
+  @Test("Retry keeps the literal file query after Spotlight fails")
+  func testFileSearchRetry() async {
+    let searcher = RecordingFileSearcher()
+    searcher.error = SpotlightFileSearchError.unavailable
+    let store = makeStore(fileSearcher: searcher)
+    store.updateQuery("//notes")
+    await waitUntil { !store.isSearchingFiles }
+    #expect(
+      store.fileSearchErrorMessage == "Couldn’t search files. Spotlight file search is unavailable."
+    )
+    searcher.error = nil
+    store.retryFileSearch()
+    #expect(store.fileSearchErrorMessage == nil)
+    await waitUntil { !store.isSearchingFiles }
+    #expect(store.mode == .files)
+    #expect(store.query == "/notes")
+    #expect(searcher.queries == ["/notes", "/notes"])
+  }
+
+  @Test("Changing queries and leaving Files cancel pending searches")
+  func testFileDebounce() async {
+    let searcher = RecordingFileSearcher()
+    let store = makeStore(fileSearcher: searcher)
+    store.updateQuery("/first")
+    store.updateQuery(";other")
+    #expect(!store.isSearchingFiles)
+    store.updateQuery("/second")
+    store.updateQuery("latest")
+    await waitUntil { !store.isSearchingFiles }
+    #expect(searcher.queries == ["latest"])
+  }
+
   @Test("File search waits for two characters")
   func testFileSearchWaitsForTwoCharacters() async {
     let fileSearcher = RecordingFileSearcher()
@@ -95,7 +127,9 @@ struct LauncherStoreTests {
 
   @Test(
     "Turning an open mode off returns to applications",
-    arguments: [LauncherMode.shortcuts, .emoji, .clipboard, .running, .systemCommands, .chat]
+    arguments: [
+      LauncherMode.shortcuts, .emoji, .clipboard, .files, .running, .systemCommands, .chat,
+    ]
   )
   func testDisablingOpenModeLeavesIt(mode: LauncherMode) {
     let settings = settingsWithEveryMode()
@@ -415,9 +449,11 @@ struct FileSearcherStub: FileSearching {
 @MainActor
 final class RecordingFileSearcher: FileSearching {
   private(set) var queries = [String]()
+  var error: Error?
 
   func search(query: String) async throws -> [FileSearchResult] {
     queries.append(query)
+    if let error { throw error }
 
     return []
   }

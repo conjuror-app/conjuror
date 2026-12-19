@@ -58,6 +58,29 @@ struct FileSearchServiceTests {
   }
 
   @MainActor
+  @Test("Completion and deadline both return the best available matches", arguments: [false, true])
+  func testPartialResults(atDeadline: Bool) async throws {
+    let metadata = MetadataQueryStub()
+    metadata.items = ["Notes Archive.txt", "Notes", "Notes 2.txt"].map(MetadataItemStub.init)
+    let operation = SpotlightSearchOperation(
+      query: "notes",
+      limit: 1,
+      candidateLimit: 10,
+      gatheringDeadline: atDeadline ? .milliseconds(10) : .seconds(5),
+      metadataQuery: metadata
+    )
+    let task = Task { try await operation.results() }
+    if !atDeadline {
+      await waitUntil { metadata.didStart }
+      NotificationCenter.default.post(name: .NSMetadataQueryDidFinishGathering, object: metadata)
+      operation.cancel()
+    }
+    let results = try await task.value
+    #expect(results.map(\.displayName) == ["Notes"])
+    #expect(metadata.didStop)
+  }
+
+  @MainActor
   @Test("Stalled query reports a timeout")
   func testStalledSpotlightQueryReportsTimeout() async {
     let metadataQuery = MetadataQueryStub()
@@ -137,13 +160,14 @@ struct FileSearchServiceTests {
 
 private final class MetadataQueryStub: NSMetadataQuery {
   var startResult = true
+  var items = [MetadataItemStub]()
   var stubResultCount = 0
   private(set) var didDisableUpdates = false
   private(set) var didStart = false
   private(set) var didStop = false
 
   override var resultCount: Int {
-    stubResultCount
+    max(items.count, stubResultCount)
   }
 
   override func start() -> Bool {
@@ -161,6 +185,19 @@ private final class MetadataQueryStub: NSMetadataQuery {
   }
 
   override func result(at index: Int) -> Any {
-    NSObject()
+    items.isEmpty ? NSObject() : items[index]
+  }
+}
+
+private final class MetadataItemStub: NSMetadataItem {
+  let name: String
+
+  init(name: String) {
+    self.name = name
+    super.init()
+  }
+
+  override func value(forAttribute key: String) -> Any? {
+    key == NSMetadataItemPathKey ? "/tmp/\(name)" : nil
   }
 }
