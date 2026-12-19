@@ -42,7 +42,15 @@ struct QuicklinkTests {
 
     #expect(error(keyword: "GH") == "Another quicklink already uses “GH”.")
     #expect(error(keyword: "g h") == "Keywords can’t contain spaces.")
-    #expect(error(keyword: "!gh") == "Keywords can’t start with ;, >, :, /, ! or @.")
+    for prefix in ["!", "?", "#"] {
+      #expect(error(keyword: prefix + "gh")?.contains(prefix) == true)
+      let message = ApplicationCustomization.validationError(
+        forAlias: prefix + "gh",
+        path: "/GitHub.app",
+        among: [:]
+      )
+      #expect(message?.contains(prefix) == true)
+    }
     #expect(error(keyword: "ex", url: "example.com") != nil)
     #expect(error(keyword: " ex ") == nil)
     #expect(Quicklink.validationError(for: github, among: existing) == nil)

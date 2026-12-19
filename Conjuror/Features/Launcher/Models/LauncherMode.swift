@@ -8,19 +8,24 @@ enum LauncherMode: CaseIterable, Hashable, Sendable {
   case shortcuts
   case systemCommands
 
-  static func requested(byPrefix prefix: Character) -> Self? {
-    switch prefix {
-    case ";": .applications
-    case ">": .shortcuts
-    case ":": .emoji
-    case "?": .chat
-    case "#": .clipboard
-    case "/": .files
-    case "!": .systemCommands
-    case "@": .running
-    default: nil
+  var prefix: Character {
+    switch self {
+    case .applications: ";"
+    case .shortcuts: ">"
+    case .emoji: ":"
+    case .chat: "?"
+    case .clipboard: "#"
+    case .files: "/"
+    case .systemCommands: "!"
+    case .running: "@"
     }
   }
+
+  static func requested(byPrefix prefix: Character) -> Self? {
+    allCases.first { $0.prefix == prefix }
+  }
+
+  static let reservedPrefixes = allCases.map { String($0.prefix) }.joined(separator: ", ")
 
   private static let cycleOrder: [Self] = [
     .applications,

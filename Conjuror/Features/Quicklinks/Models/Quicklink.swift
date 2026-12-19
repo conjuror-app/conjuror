@@ -47,7 +47,7 @@ struct Quicklink: Codable, Hashable, Identifiable {
       if keyword.contains(where: \.isWhitespace) { return "Keywords can’t contain spaces." }
 
       if let prefix = keyword.first, LauncherMode.requested(byPrefix: prefix) != nil {
-        return "Keywords can’t start with ;, >, :, /, ! or @."
+        return "Keywords can’t start with \(LauncherMode.reservedPrefixes)."
       }
 
       if existing.contains(where: {

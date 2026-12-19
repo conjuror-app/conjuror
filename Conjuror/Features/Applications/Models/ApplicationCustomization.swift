@@ -7,7 +7,7 @@ struct ApplicationCustomization: Codable, Equatable {
     if alias.contains(where: \.isWhitespace) { return "Aliases can’t contain spaces." }
 
     if let prefix = alias.first, LauncherMode.requested(byPrefix: prefix) != nil {
-      return "Aliases can’t start with ;, >, :, /, ! or @."
+      return "Aliases can’t start with \(LauncherMode.reservedPrefixes)."
     }
 
     let normalizedAlias = SearchText.normalized(alias)

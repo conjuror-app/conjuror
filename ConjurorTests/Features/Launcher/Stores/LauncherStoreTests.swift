@@ -82,7 +82,7 @@ struct LauncherStoreTests {
     let settings = settingsWithEveryMode()
     setMode(mode, enabled: false, in: settings)
     let store = makeStore(settingsStore: settings)
-    let query = "\(prefix(for: mode))text"
+    let query = "\(mode.prefix)text"
 
     store.updateQuery(query)
     #expect(store.mode == .applications)
@@ -105,7 +105,7 @@ struct LauncherStoreTests {
   func testDisablingOpenModeLeavesIt(mode: LauncherMode) {
     let settings = settingsWithEveryMode()
     let store = makeStore(settingsStore: settings)
-    store.updateQuery(prefix(for: mode))
+    store.updateQuery(String(mode.prefix))
     #expect(store.mode == mode)
 
     setMode(mode, enabled: false, in: settings)
@@ -353,12 +353,6 @@ struct LauncherStoreTests {
     case .systemCommands: settings.setSystemCommandsModeEnabled(enabled)
     case .applications: break
     }
-  }
-
-  private func prefix(for mode: LauncherMode) -> String {
-    ["?", "!", ":", "#", "/", ";", ">", "@"].first {
-      LauncherMode.requested(byPrefix: Character($0)) == mode
-    }!
   }
 
   func makeStore(
