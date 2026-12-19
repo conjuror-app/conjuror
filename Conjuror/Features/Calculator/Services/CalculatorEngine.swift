@@ -1,18 +1,18 @@
 import Foundation
 
 struct CalculatorEngine {
-  private let formattingOptions: CalculatorFormattingOptions
+  private let locale: Locale
   private let currentDate: () -> Date
   private let currentTimeZone: () -> TimeZone
   private let localeCurrencyCode: String?
 
   init(
-    formattingOptions: CalculatorFormattingOptions = .compact,
+    locale: Locale = .current,
     localeCurrencyCode: String? = Locale.current.currency?.identifier,
     currentDate: @escaping () -> Date = { Date() },
     currentTimeZone: @escaping () -> TimeZone = { .autoupdatingCurrent }
   ) {
-    self.formattingOptions = formattingOptions
+    self.locale = locale
     self.currentDate = currentDate
     self.currentTimeZone = currentTimeZone
     self.localeCurrencyCode = localeCurrencyCode
@@ -34,19 +34,19 @@ struct CalculatorEngine {
       CalculatorRelativeDateEvaluator(
         currentDate: now,
         timeZone: timeZone,
-        formattingOptions: formattingOptions
+        locale: locale
       ).evaluate,
       CalculatorTimeZoneEvaluator(
         currentDate: now,
         currentTimeZone: timeZone
       ).evaluate,
       CalculatorCurrencyEvaluator(
-        formattingOptions: formattingOptions,
+        locale: locale,
         localeCurrencyCode: localeCurrencyCode,
         rates: currencyRates
       ).evaluate,
       CalculatorRadixEvaluator().evaluate,
-      CalculatorQuantityEvaluator(formattingOptions: formattingOptions).evaluate,
+      CalculatorQuantityEvaluator(locale: locale).evaluate,
     ]
 
     if let specializedResult = evaluators.lazy.compactMap({ $0(trimmedExpression) }).first {
@@ -66,13 +66,10 @@ struct CalculatorEngine {
       return nil
     }
 
-    let formatter = CalculatorNumberFormatter(options: formattingOptions)
+    let formatter = CalculatorNumberFormatter(locale: locale)
 
-    guard let display = formatter.string(from: value, usesGroupingSeparator: true),
-      let copyText = formatter.string(from: value, usesGroupingSeparator: false)
-    else {
-      return nil
-    }
+    let display = formatter.string(from: value, usesGroupingSeparator: true)
+    let copyText = formatter.string(from: value, usesGroupingSeparator: false)
 
     return CalculatorResult(
       expression: trimmedExpression,
@@ -118,14 +115,12 @@ struct CalculatorNumberFormatter {
   private static let maximumExactInteger = 9_007_199_254_740_992.0
   private static let maximumSignificantDigits = 10
 
-  let options: CalculatorFormattingOptions
   private let locale: Locale
   private let decimalSeparator: String
   private let groupingSeparator: String?
 
-  init(options: CalculatorFormattingOptions) {
-    self.options = options
-    locale = Locale(identifier: options.localeIdentifier)
+  init(locale: Locale) {
+    self.locale = locale
 
     let formatter = NumberFormatter()
     formatter.locale = locale
@@ -136,7 +131,7 @@ struct CalculatorNumberFormatter {
   func string(
     from value: Double,
     usesGroupingSeparator: Bool
-  ) -> String? {
+  ) -> String {
     let normalizedValue = value == 0 ? 0 : value
     let text =
       if normalizedValue.rounded() == normalizedValue,

@@ -40,7 +40,7 @@ extension CalculatorEngineTests {
   @Test("Bare currency converts to the locale currency")
   func testBareCurrencyConvertsToLocaleCurrency() {
     let localeEngine = CalculatorEngine(
-      formattingOptions: CalculatorFormattingOptions(localeIdentifier: "en_GB"),
+      locale: Locale(identifier: "en_GB"),
       localeCurrencyCode: "GBP"
     )
     let rates = CurrencyRates(

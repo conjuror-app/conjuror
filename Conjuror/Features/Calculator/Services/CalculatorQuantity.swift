@@ -1,5 +1,7 @@
+import Foundation
+
 struct CalculatorQuantityEvaluator {
-  let formattingOptions: CalculatorFormattingOptions
+  let locale: Locale
 
   func evaluate(_ expression: String) -> CalculatorResult? {
     guard let tokens = CalculatorQuantityLexer.tokenize(expression) else {
@@ -12,24 +14,11 @@ struct CalculatorQuantityEvaluator {
       return nil
     }
 
-    let formatter = CalculatorNumberFormatter(options: formattingOptions)
+    let formatter = CalculatorNumberFormatter(locale: locale)
 
-    guard
-      let sourceDisplay = formatter.string(
-        from: evaluation.sourceValue,
-        usesGroupingSeparator: true
-      ),
-      let displayValue = formatter.string(
-        from: evaluation.value,
-        usesGroupingSeparator: true
-      ),
-      let copyValue = formatter.string(
-        from: evaluation.value,
-        usesGroupingSeparator: false
-      )
-    else {
-      return nil
-    }
+    let sourceDisplay = formatter.string(from: evaluation.sourceValue, usesGroupingSeparator: true)
+    let displayValue = formatter.string(from: evaluation.value, usesGroupingSeparator: true)
+    let copyValue = formatter.string(from: evaluation.value, usesGroupingSeparator: false)
 
     return CalculatorResult(
       expression: expression,
