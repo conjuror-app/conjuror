@@ -8,14 +8,14 @@ struct Emoji: Identifiable, Hashable, Sendable {
     let raw = String(decoding: data, as: UTF8.self)
 
     return raw.split(separator: "\n").compactMap { line -> Emoji? in
-      let fields = line.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false)
+      let fields = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false)
 
-      guard fields.count == 4 else { return nil }
+      guard fields.count == 3 else { return nil }
 
       return Emoji(
         value: String(fields[0]),
         name: String(fields[1]),
-        keywords: fields[3].split(separator: ",").map(String.init)
+        keywords: fields[2].split(separator: ",").map(String.init)
       )
     }
   }()

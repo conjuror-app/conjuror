@@ -39,14 +39,8 @@ for (const annotationResponse of annotationResponses) {
 }
 
 const entries = [];
-let category = "";
 
 for (const line of (await response.text()).split("\n")) {
-  if (line.startsWith("# group: ")) {
-    category = line.slice("# group: ".length).trim();
-    continue;
-  }
-
   const match = line.match(
     /^([0-9A-F ]+)\s*; fully-qualified\s*#\s*\S+\s+E[0-9.]+\s+(.+)$/,
   );
@@ -61,15 +55,14 @@ for (const line of (await response.text()).split("\n")) {
   entries.push({
     value,
     name: match[2].trim(),
-    category,
     keywords: annotations.get(value) ?? [],
   });
 }
 
 const catalog = entries
   .map(
-    ({ value, name, category, keywords }) =>
-      `${value}|${name}|${category}|${keywords.join(",")}`,
+    ({ value, name, keywords }) =>
+      `${value}|${name}|${keywords.join(",")}`,
   )
   .join("\n");
 
