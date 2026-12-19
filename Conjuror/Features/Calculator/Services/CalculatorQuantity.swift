@@ -1,5 +1,3 @@
-import Foundation
-
 struct CalculatorQuantityEvaluator {
   let formattingOptions: CalculatorFormattingOptions
 

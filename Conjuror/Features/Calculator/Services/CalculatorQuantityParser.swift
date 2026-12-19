@@ -1,5 +1,3 @@
-import Foundation
-
 struct CalculatorQuantityParser {
   struct Evaluation {
     let value: Double

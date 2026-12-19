@@ -1,5 +1,3 @@
-import Foundation
-
 @MainActor
 struct ShortcutRunner {
   func run(_ shortcut: AppleShortcut) async throws {

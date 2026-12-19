@@ -1,5 +1,3 @@
-import Foundation
-
 enum CalculatorUnitRegistry {
   private static let unitsByAlias: [String: CalculatorUnit] = {
     var result = [String: CalculatorUnit]()

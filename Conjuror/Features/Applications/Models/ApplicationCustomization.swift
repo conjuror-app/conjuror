@@ -1,5 +1,3 @@
-import Foundation
-
 struct ApplicationCustomization: Codable, Equatable {
   static func validationError(
     forAlias alias: String,

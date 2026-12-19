@@ -65,7 +65,6 @@ struct QuicklinkEditorView: View {
   @State private var urlTemplate: String
   @State private var applicationPath: String?
   @State private var showsApplicationPicker = false
-  @State private var saveError: String?
   private let id: Quicklink.ID
 
   private var draft: Quicklink {
@@ -83,9 +82,9 @@ struct QuicklinkEditorView: View {
   }
 
   private var displayedError: String? {
-    guard quicklink != nil || !name.isEmpty || !urlTemplate.isEmpty else { return saveError }
+    guard quicklink != nil || !name.isEmpty || !urlTemplate.isEmpty else { return nil }
 
-    return saveError ?? validationError
+    return validationError
   }
 
   private var applicationName: String? {
@@ -107,9 +106,7 @@ struct QuicklinkEditorView: View {
   }
 
   private func save() {
-    if let error = store.saveQuicklink(draft) {
-      saveError = error
-    } else {
+    if store.saveQuicklink(draft) == nil {
       dismiss()
     }
   }

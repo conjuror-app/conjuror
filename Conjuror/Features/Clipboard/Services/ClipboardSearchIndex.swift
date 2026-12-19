@@ -1,5 +1,3 @@
-import Foundation
-
 struct ClipboardSearchIndex {
   private static let searchableLength = 10_000
 

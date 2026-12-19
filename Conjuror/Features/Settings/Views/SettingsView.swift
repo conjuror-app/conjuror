@@ -109,7 +109,7 @@ struct SettingsView: View {
   }
 }
 
-enum SettingsSection: String, Identifiable {
+enum SettingsSection: Identifiable {
   static let groups: [[SettingsSection]] = [
     [.general],
     [.apps, .shortcuts, .emoji, .clipboard, .files, .running, .system],
