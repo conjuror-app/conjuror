@@ -12,11 +12,7 @@ struct ShortcutCatalog: ShortcutCatalogLoading {
     .appendingPathComponent("Shortcuts-v2.json", isDirectory: false)
   }
 
-  private let cacheURL: URL?
-
-  init(cacheURL: URL? = ShortcutCatalog.defaultCacheURL()) {
-    self.cacheURL = cacheURL
-  }
+  private let cacheURL = ShortcutCatalog.defaultCacheURL()
 
   private static func saveCache(_ shortcuts: [AppleShortcut], to cacheURL: URL?) throws {
     guard let cacheURL else { return }

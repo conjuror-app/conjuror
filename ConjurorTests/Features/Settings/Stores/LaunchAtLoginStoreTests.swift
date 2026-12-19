@@ -66,18 +66,6 @@ struct LaunchAtLoginStoreTests {
     #expect(store.errorMessage?.hasPrefix("Couldn’t update launch at login.") == true)
   }
 
-  @Test("Launch at login: Login Items settings can be opened")
-  func testOpensLoginItemsSettings() {
-    var didOpenSettings = false
-    let store = LaunchAtLoginStore(
-      service: LaunchAtLoginServiceStub(status: .requiresApproval),
-      openLoginItemsSettings: { didOpenSettings = true }
-    )
-
-    store.openLoginItemsSettings()
-
-    #expect(didOpenSettings)
-  }
 }
 
 private final class LaunchAtLoginServiceStub: LaunchAtLoginServicing {

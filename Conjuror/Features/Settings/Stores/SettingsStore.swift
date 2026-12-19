@@ -434,12 +434,8 @@ final class SettingsStore: ObservableObject {
     setQuicklinks(quicklinks)
   }
 
-  func resetMaximumVisibleResults() {
-    setMaximumVisibleResults(Self.defaultMaximumVisibleResults)
-  }
-
   func resetToDefaults() {
-    resetMaximumVisibleResults()
+    setMaximumVisibleResults(Self.defaultMaximumVisibleResults)
     setExcludedApplications([:])
     setApplicationCustomizations([:])
     setPreferredEmojiSkinTone(.default)

@@ -264,7 +264,7 @@ struct SettingsStoreTests {
     store.setMaximumVisibleResults(100)
     #expect(store.maximumVisibleResults == SettingsStore.maximumVisibleResultsRange.upperBound)
 
-    store.resetMaximumVisibleResults()
+    store.resetToDefaults()
     #expect(store.maximumVisibleResults == SettingsStore.defaultMaximumVisibleResults)
   }
 

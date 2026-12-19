@@ -17,8 +17,6 @@ final class AppController: NSObject, NSApplicationDelegate {
     fileSearcher: fileSearchService,
     clipboardHistory: clipboardHistory,
     onEvent: { [weak self] event in
-      guard event != .launchSucceeded else { return }
-
       self?.hideLauncher(restoringFocus: event.restoresPreviousFocus)
     }
   )

@@ -22,7 +22,7 @@ final class ClipboardMonitor {
   }
 
   private let pasteboard: ClipboardPasteboard
-  private let policy: ClipboardCapturePolicy
+  private let policy = ClipboardCapturePolicy()
   private let currentSource: @MainActor () -> ClipboardSource?
   private let onCapture: @MainActor (String, ClipboardSource?) -> Void
   private var lastChangeCount: Int
@@ -30,12 +30,10 @@ final class ClipboardMonitor {
 
   init(
     pasteboard: ClipboardPasteboard = GeneralClipboardPasteboard(),
-    policy: ClipboardCapturePolicy = ClipboardCapturePolicy(),
     currentSource: @escaping @MainActor () -> ClipboardSource? = ClipboardMonitor.frontmostSource,
     onCapture: @escaping @MainActor (String, ClipboardSource?) -> Void
   ) {
     self.pasteboard = pasteboard
-    self.policy = policy
     self.currentSource = currentSource
     self.onCapture = onCapture
     lastChangeCount = pasteboard.changeCount

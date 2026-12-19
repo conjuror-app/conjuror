@@ -1,4 +1,3 @@
-import AppKit
 import Combine
 import ServiceManagement
 
@@ -12,21 +11,9 @@ final class LaunchAtLoginStore: ObservableObject {
   }
 
   private let service: any LaunchAtLoginServicing
-  private let openLoginItemsSettingsAction: () -> Void
 
-  init(
-    service: any LaunchAtLoginServicing = LaunchAtLoginService(),
-    openLoginItemsSettings: @escaping () -> Void = {
-      guard
-        let url = URL(
-          string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"
-        )
-      else { return }
-      NSWorkspace.shared.open(url)
-    }
-  ) {
+  init(service: any LaunchAtLoginServicing = LaunchAtLoginService()) {
     self.service = service
-    self.openLoginItemsSettingsAction = openLoginItemsSettings
     status = service.status
   }
 
@@ -52,7 +39,7 @@ final class LaunchAtLoginStore: ObservableObject {
   }
 
   func openLoginItemsSettings() {
-    openLoginItemsSettingsAction()
+    SMAppService.openSystemSettingsLoginItems()
   }
 }
 

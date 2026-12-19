@@ -80,9 +80,8 @@ enum SystemCommand: String, CaseIterable, Identifiable, Sendable {
 }
 
 extension SystemCommand: SearchIndexable {
-  var searchCandidate: SearchIndex<Self>.Candidate {
-    SearchIndex.Candidate(
-      item: self,
+  var searchCandidate: SearchCandidate {
+    SearchCandidate(
       name: title,
       secondaryText: keywords,
       recencyKey: persistenceKey,

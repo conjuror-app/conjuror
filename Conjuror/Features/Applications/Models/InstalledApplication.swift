@@ -66,9 +66,8 @@ extension URL {
 }
 
 extension InstalledApplication: SearchIndexable {
-  var searchCandidate: SearchIndex<Self>.Candidate {
-    SearchIndex.Candidate(
-      item: self,
+  var searchCandidate: SearchCandidate {
+    SearchCandidate(
       name: displayName,
       secondaryText: bundleIdentifier ?? "",
       recencyKey: persistenceKey,

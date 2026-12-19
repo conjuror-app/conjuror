@@ -1,31 +1,28 @@
 import Foundation
 
-struct SearchIndex<Item> {
-  struct Candidate {
-    let item: Item
-    let name: String
-    let secondaryText: String
-    let recencyKey: String
-    let fallbackRecencyKey: String?
-    let stableKey: String
+struct SearchCandidate {
+  let name: String
+  let secondaryText: String
+  let recencyKey: String
+  let fallbackRecencyKey: String?
+  let stableKey: String
 
-    init(
-      item: Item,
-      name: String,
-      secondaryText: String = "",
-      recencyKey: String,
-      fallbackRecencyKey: String? = nil,
-      stableKey: String
-    ) {
-      self.item = item
-      self.name = name
-      self.secondaryText = secondaryText
-      self.recencyKey = recencyKey
-      self.fallbackRecencyKey = fallbackRecencyKey
-      self.stableKey = stableKey
-    }
+  init(
+    name: String,
+    secondaryText: String = "",
+    recencyKey: String,
+    fallbackRecencyKey: String? = nil,
+    stableKey: String
+  ) {
+    self.name = name
+    self.secondaryText = secondaryText
+    self.recencyKey = recencyKey
+    self.fallbackRecencyKey = fallbackRecencyKey
+    self.stableKey = stableKey
   }
+}
 
+struct SearchIndex<Item> {
   private static func rankOrder(
     _ lhs: RankedCandidate,
     _ rhs: RankedCandidate
@@ -57,10 +54,11 @@ struct SearchIndex<Item> {
   private let items: [Item]
   private let candidates: [SearchableCandidate]
 
-  init(candidates: [Candidate], aliases: [String: String] = [:]) {
-    items = candidates.map(\.item)
-    self.candidates = candidates.enumerated().map { index, candidate in
-      SearchableCandidate(
+  init(_ items: [Item], aliases: [String: String] = [:]) where Item: SearchIndexable {
+    self.items = items
+    candidates = items.enumerated().map { index, item in
+      let candidate = item.searchCandidate
+      return SearchableCandidate(
         itemIndex: index,
         name: SearchableName(candidate.name),
         normalizedSecondaryText: SearchText.normalized(candidate.secondaryText),
@@ -98,12 +96,6 @@ struct SearchIndex<Item> {
   }
 }
 
-extension SearchIndex where Item: SearchIndexable {
-  init(_ items: [Item], aliases: [String: String] = [:]) {
-    self.init(candidates: items.map(\.searchCandidate), aliases: aliases)
-  }
-}
-
 private extension SearchIndex {
   struct SearchableCandidate {
     let itemIndex: Int
@@ -123,7 +115,7 @@ private extension SearchIndex {
 }
 
 protocol SearchIndexable {
-  var searchCandidate: SearchIndex<Self>.Candidate { get }
+  var searchCandidate: SearchCandidate { get }
 }
 
 struct SearchableName {
