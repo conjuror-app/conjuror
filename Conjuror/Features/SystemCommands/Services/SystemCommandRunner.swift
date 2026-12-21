@@ -84,7 +84,7 @@ struct SystemCommandRunner {
     case .sleep:
       try sleep()
     case .sleepDisplays:
-      try await detached(Self.sleepDisplays)
+      try await detached { try Self.sleepDisplays() }
     case .startScreenSaver:
       try await startScreenSaver()
     case .showDesktop:
@@ -101,7 +101,7 @@ struct SystemCommandRunner {
         )
       }
     case .ejectAllDisks:
-      try await detached(Self.ejectAllDisks)
+      try await detached { try Self.ejectAllDisks() }
     case .emptyTrash:
       try await detached {
         try SystemAppleEvents.send(
