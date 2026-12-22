@@ -1,0 +1,75 @@
+namespace calculator
+
+struct Unit {
+    kind: str
+    symbol: str
+    target: str
+    scale: f64
+    offset: f64
+}
+
+fn amount(mut p: Parser) -> f64 fails { Invalid } {
+    let sign: f64 = 1.0
+    if peek(p) == "-" || peek(p) == "+" {
+        if take(mut p)? == "-" { sign = -1.0 }
+    }
+    let .Ok(x) = try std.num.parse_f64(take(mut p)?) else { fail Invalid {} }
+    sign * x
+}
+
+// Group adjacent components before applying a subtraction to the whole term.
+struct Term {
+    base: f64
+    leading: Unit
+    single: bool
+}
+
+fn term(mut p: Parser) -> Term fails { Invalid } {
+    let first = amount(mut p)?
+    let leading = unit(take(mut p)?)?
+    let base = first * leading.scale + leading.offset
+    let single = true
+    loop {
+        let t = peek(p)
+        if t == "" || (!digit(t.byte(0)) && !t.starts_with(".")) { break }
+        let x = amount(mut p)?
+        let u = unit(take(mut p)?)?
+        if u.kind != leading.kind || u.kind == "temperature" { fail Invalid {} }
+        base += x * u.scale
+        single = false
+    }
+    Term { base: base, leading: move leading, single: single }
+}
+
+fn quantity(s: str) -> str fails { Invalid } {
+    let p = tokenize(s.replace("−", "-"))?
+    let left = term(mut p)?
+    while peek(p) == "+" || peek(p) == "-" {
+        let op = take(mut p)?
+        let right = term(mut p)?
+        let u = right.leading.clone()
+        if u.kind != left.leading.kind { fail Invalid {} }
+        if u.kind == "temperature" {
+            if u.symbol != left.leading.symbol { fail Invalid {} }
+            let a = (left.base - u.offset) / u.scale
+            let b = (right.base - u.offset) / u.scale
+            left.base = (if op == "+" { a + b } else { a - b }) * u.scale + u.offset
+        } else {
+            left.base += if op == "+" { right.base } else { -right.base }
+        }
+        left.leading = move u
+        left.single = false
+    }
+    if peek(p) == "to" || peek(p) == "in" {
+        p.pos += 1
+        let target = unit(take(mut p)?)?
+        if target.kind != left.leading.kind { fail Invalid {} }
+        left.leading = move target
+    } else if left.single {
+        let target = unit(left.leading.target)?
+        left.leading = move target
+    }
+    if peek(p) != "" { fail Invalid {} }
+    let x = (left.base - left.leading.offset) / left.leading.scale
+    "${number(x)?} ${left.leading.symbol}"
+}

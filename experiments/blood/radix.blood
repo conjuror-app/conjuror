@@ -1,0 +1,53 @@
+namespace calculator
+
+fn radix(s: str) -> str fails { Invalid } {
+    let words: Vec<str> = []
+    for w in s.split(" ") {
+        if w != "" { words.push(w.clone()) }
+    }
+    if words.len() != 1 && words.len() != 3 { fail Invalid {} }
+    let target: u64 = 10
+    if words.len() == 3 {
+        if words[1] != "in" && words[1] != "to" { fail Invalid {} }
+        target = match words[2] {
+            "bin" | "binary" => 2
+            "oct" | "octal" => 8
+            "dec" | "decimal" => 10
+            "hex" | "hexadecimal" => 16
+            _ => fail Invalid {}
+        }
+    }
+    let raw = words[0].clone()
+    let negative = raw.starts_with("-")
+    let i: u64 = if negative || raw.starts_with("+") { 1 } else { 0 }
+    let source: u64 = if raw[i..].starts_with("0x") { 16 }
+        else if raw[i..].starts_with("0o") { 8 }
+        else if raw[i..].starts_with("0b") { 2 }
+        else { 10 }
+    if source != 10 { i += 2 }
+    if i == raw.len() || source == target { fail Invalid {} }
+
+    // Unsigned magnitude admits Int64.min without overflowing on negation.
+    let limit: u64 = if negative { 9223372036854775808 } else { 9223372036854775807 }
+    let n: u64 = 0
+    while i < raw.len() {
+        let c = raw.byte(i)
+        let d = if digit(c) { c.to_u64() - 48 }
+            else if c >= 'a' && c <= 'f' { c.to_u64() - 87 }
+            else { fail Invalid {} }
+        if d >= source || n > (limit - d) / source { fail Invalid {} }
+        n = n * source + d
+        i += 1
+    }
+    let sign = if negative && n != 0 { "-" } else { "" }
+    let prefix = match target { 2 => "0b", 8 => "0o", 16 => "0x", _ => "" }
+    let alphabet = "0123456789ABCDEF"
+    let digits = ""
+    loop {
+        let d = n % target
+        digits = "${alphabet[d..d+1]}$digits"
+        n /= target
+        if n == 0 { break }
+    }
+    "$sign$prefix$digits"
+}

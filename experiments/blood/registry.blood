@@ -1,0 +1,92 @@
+namespace calculator
+
+// Snapshot of CalculatorUnitRegistry. The first alias identifies a default target.
+fn unit(name: str) -> Unit fails { Invalid } {
+    match name {
+        "m" | "meter" | "meters" | "metre" | "metres" =>
+            Unit { kind: "length", symbol: "m", target: "ft", scale: 1.0, offset: 0.0 }
+        "km" | "kilometer" | "kilometers" | "kilometre" | "kilometres" =>
+            Unit { kind: "length", symbol: "km", target: "mi", scale: 1000.0, offset: 0.0 }
+        "cm" | "centimeter" | "centimeters" | "centimetre" | "centimetres" =>
+            Unit { kind: "length", symbol: "cm", target: "in", scale: 0.01, offset: 0.0 }
+        "mm" | "millimeter" | "millimeters" | "millimetre" | "millimetres" =>
+            Unit { kind: "length", symbol: "mm", target: "in", scale: 0.001, offset: 0.0 }
+        "in" | "inch" | "inches" =>
+            Unit { kind: "length", symbol: "in", target: "cm", scale: 0.0254, offset: 0.0 }
+        "ft" | "foot" | "feet" =>
+            Unit { kind: "length", symbol: "ft", target: "m", scale: 0.3048, offset: 0.0 }
+        "yd" | "yard" | "yards" =>
+            Unit { kind: "length", symbol: "yd", target: "m", scale: 0.9144, offset: 0.0 }
+        "mi" | "mile" | "miles" =>
+            Unit { kind: "length", symbol: "mi", target: "km", scale: 1609.344, offset: 0.0 }
+        "kg" | "kilogram" | "kilograms" =>
+            Unit { kind: "mass", symbol: "kg", target: "lb", scale: 1.0, offset: 0.0 }
+        "g" | "gram" | "grams" =>
+            Unit { kind: "mass", symbol: "g", target: "oz", scale: 0.001, offset: 0.0 }
+        "mg" | "milligram" | "milligrams" =>
+            Unit { kind: "mass", symbol: "mg", target: "g", scale: 1e-06, offset: 0.0 }
+        "lb" | "lbs" | "pound" | "pounds" =>
+            Unit { kind: "mass", symbol: "lb", target: "kg", scale: 0.45359237, offset: 0.0 }
+        "oz" | "ounce" | "ounces" =>
+            Unit { kind: "mass", symbol: "oz", target: "g", scale: 0.028349523125, offset: 0.0 }
+        "s" | "sec" | "secs" | "second" | "seconds" =>
+            Unit { kind: "duration", symbol: "s", target: "min", scale: 1.0, offset: 0.0 }
+        "min" | "mins" | "minute" | "minutes" =>
+            Unit { kind: "duration", symbol: "min", target: "h", scale: 60.0, offset: 0.0 }
+        "h" | "hr" | "hrs" | "hour" | "hours" =>
+            Unit { kind: "duration", symbol: "hr", target: "min", scale: 3600.0, offset: 0.0 }
+        "d" | "day" | "days" =>
+            Unit { kind: "duration", symbol: "day", target: "wk", scale: 86400.0, offset: 0.0 }
+        "wk" | "wks" | "week" | "weeks" =>
+            Unit { kind: "duration", symbol: "wk", target: "d", scale: 604800.0, offset: 0.0 }
+        "mo" | "mos" | "month" | "months" =>
+            Unit { kind: "duration", symbol: "mo", target: "d", scale: 2629800.0, offset: 0.0 }
+        "y" | "yr" | "yrs" | "year" | "years" =>
+            Unit { kind: "duration", symbol: "yr", target: "d", scale: 31557600.0, offset: 0.0 }
+        "c" | "°c" | "celsius" =>
+            Unit { kind: "temperature", symbol: "°C", target: "f", scale: 1.0, offset: 0.0 }
+        "f" | "°f" | "fahrenheit" =>
+            Unit { kind: "temperature", symbol: "°F", target: "c", scale: 0.5555555555555556, offset: -17.77777777777778 }
+        "k" | "kelvin" =>
+            Unit { kind: "temperature", symbol: "K", target: "c", scale: 1.0, offset: -273.15 }
+        "l" | "liter" | "liters" | "litre" | "litres" =>
+            Unit { kind: "volume", symbol: "L", target: "gal", scale: 1.0, offset: 0.0 }
+        "ml" | "milliliter" | "milliliters" | "millilitre" | "millilitres" =>
+            Unit { kind: "volume", symbol: "mL", target: "floz", scale: 0.001, offset: 0.0 }
+        "tsp" | "teaspoon" | "teaspoons" =>
+            Unit { kind: "volume", symbol: "US tsp", target: "ml", scale: 0.00492892159375, offset: 0.0 }
+        "tbsp" | "tablespoon" | "tablespoons" =>
+            Unit { kind: "volume", symbol: "US tbsp", target: "ml", scale: 0.01478676478125, offset: 0.0 }
+        "cup" | "cups" =>
+            Unit { kind: "volume", symbol: "US cup", target: "ml", scale: 0.2365882365, offset: 0.0 }
+        "floz" =>
+            Unit { kind: "volume", symbol: "US fl oz", target: "ml", scale: 0.0295735295625, offset: 0.0 }
+        "pt" | "pint" | "pints" =>
+            Unit { kind: "volume", symbol: "US pt", target: "l", scale: 0.473176473, offset: 0.0 }
+        "qt" | "quart" | "quarts" =>
+            Unit { kind: "volume", symbol: "US qt", target: "l", scale: 0.946352946, offset: 0.0 }
+        "gal" | "gallon" | "gallons" =>
+            Unit { kind: "volume", symbol: "US gal", target: "l", scale: 3.785411784, offset: 0.0 }
+        "byte" | "bytes" =>
+            Unit { kind: "data", symbol: "B", target: "bit", scale: 1.0, offset: 0.0 }
+        "bit" | "bits" =>
+            Unit { kind: "data", symbol: "bit", target: "byte", scale: 0.125, offset: 0.0 }
+        "kb" | "kilobyte" | "kilobytes" =>
+            Unit { kind: "data", symbol: "kB", target: "kib", scale: 1000.0, offset: 0.0 }
+        "mb" | "megabyte" | "megabytes" =>
+            Unit { kind: "data", symbol: "MB", target: "mib", scale: 1000000.0, offset: 0.0 }
+        "gb" | "gigabyte" | "gigabytes" =>
+            Unit { kind: "data", symbol: "GB", target: "gib", scale: 1000000000.0, offset: 0.0 }
+        "tb" | "terabyte" | "terabytes" =>
+            Unit { kind: "data", symbol: "TB", target: "tib", scale: 1000000000000.0, offset: 0.0 }
+        "kib" | "kibibyte" | "kibibytes" =>
+            Unit { kind: "data", symbol: "KiB", target: "kb", scale: 1024.0, offset: 0.0 }
+        "mib" | "mebibyte" | "mebibytes" =>
+            Unit { kind: "data", symbol: "MiB", target: "mb", scale: 1048576.0, offset: 0.0 }
+        "gib" | "gibibyte" | "gibibytes" =>
+            Unit { kind: "data", symbol: "GiB", target: "gb", scale: 1073741824.0, offset: 0.0 }
+        "tib" | "tebibyte" | "tebibytes" =>
+            Unit { kind: "data", symbol: "TiB", target: "tb", scale: 1099511627776.0, offset: 0.0 }
+        _ => fail Invalid {}
+    }
+}

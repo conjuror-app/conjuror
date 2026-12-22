@@ -1,0 +1,223 @@
+2 + 3 * 4
+(2 + 3) * 4
+-2^2
+2^3^2
+2 plus 3 times 4
+20 divided by 4
+20 over 4
+10 mod 3
+2 to the power of 3
+100 + 15%
+100 - 15%
+123 + 25% + 10%
+123 - 25% - 10%
+123 + (25% + 10%)
+20% of 50
+10% + 5%
+sqrt 9 + abs(-5)
+2pi
+4(2 + 3)
+1e5
+123
+(123)
+2 3
+2 +
+1 / 0
+sqrt(-1)
+1e400
+notes
+2 / 3
+10 km to miles
+1 lb to kg
+2 hours to minutes
+30 °C to °F
+-40 c to f
+1 L to mL
+1 GiB to MiB
+1e3 m to km
+1e-3 kg to g
+1e+3 g to kg
+90 days in months
+400 days to years
+1000 days
+14 days in weeks
+2 years in days
+1 month in days
+0.5 year to months
+365.25 days to year
+1 yr
+1 mo
+0 days in years
+1 year + 6 months to days
+1 year to kg
+12 in in cm
+1 gallon -> liters
+8 bits → bytes
+1 gb in mb
+1 kg
+1 g
+1 mg
+100 lbs
+1 oz
+1 m
+1 mm
+1 yard
+1 cm
+1 inch
+1 km
+1 mile
+1 s
+90 minutes
+1 hr
+1 day
+1 wk
+30 c
+1 f
+1 k
+1 L
+1 mL
+1 tsp
+1 tbsp
+1 cup
+1 floz
+1 pint
+1 quart
+1 gallon
+1 byte
+1 bit
+1 kb
+1 mb
+1 gb
+1 tb
+1 kib
+1 mib
+1 GiB
+1 tib
+10kg + 500g
+2 hours - 30 minutes
+5 feet + 1m
+1hr + 30min to s
+5 ft 3 in
+1hr30min
+5ft 3in to cm
+10 c + 5 c
+10 c + 50 f
+10 unknown
+1 kg + 1 m
+5 ft 3 kg
+10 km to kg
+1e kg to g
+1e400 kg to g
+1 cm in in
+255 to hex
+255 in octal
+255 -> binary
+0b11111111 → decimal
+0o377 to hex
+0xFF to oct
+42 to hexadecimal
+42 to bin
+0xFF
+0Xff
+0o52
+0b101010
+-42 to hex
+-42 to octal
+-0x2A to decimal
+-0o52 to binary
+-0b101010
+0 to hex
+9223372036854775807 to hex
+-0x8000000000000000 to decimal
+42 to decimal
+1.5 to hex
+0x to decimal
+0xGG to decimal
+0o8 to decimal
+0b2 to decimal
+0xFF to
+0x8000000000000000 to decimal
+9223372036854775808 to hex
+
+2^(-3)
+2^-2
+2π
+10 × 2 ÷ 4 − 1
+1e-8
+1e100
+-10 mod 3
+1 mod 0
+.5 + .25
+2.3.4
+1e
+2(3)(4)
+10 kg - 1 kg 500 g
+1 hour + 1 hour 30 minutes
+1e-3
+1e-4
+0x
++0b101
+100 USD to EUR
+$50 in GBP
+20 EUR → ¥
+500*21 in gbp in usd
+500*21 in GBP to EUR
+500*21 GBP in USD
+£(2 + 3) * 10 → $
+1 CAD
+1 GBP
+500*21 in gbp in parsecs
+1 USD to XYZ
+1/0 USD to EUR
+10:00 BST in EST
+10:00 EST in GMT
+10:00 EDT in GMT
+10:00 PST in GMT
+10:00 PDT in GMT
+10:00 CET in GMT
+10:00 CEST in GMT
+10:00 NZST in GMT
+10:00 NZDT in GMT
+10:00 NST in GMT
+10:00 NDT in GMT
+12:00 PST
+1:00 pm in PDT
+24:00 UTC to GMT
+1:75 EST to PST
+10:00 XYZ in GMT
+1 day from now
+2 weeks ago
+1 month from now
+1 year ago
+1.5 hours from now
+90 minutes ago
+.5 days from now
+1.5 weeks ago
+now + 1 day
+NOW - 2 weeks
+now+1.5hours
+now + 1 year
+now + 90 seconds
+45 seconds ago
+1.5 months ago
+now + 1 parsec
+2 minus minus 3
+2 plus plus 4
+0 days ago
+now + 0 hours
+5 ft - 1 ft 2 in
+30 f + 10 f
+3 c 4 c
+1e308
+1e-300
+1e-324
+1e+
+0xFFFFFFFFFFFFFFFF
+-9223372036854775808 to hex
+-9223372036854775809 to hex
+0 ^ -1
+1 / (1 - 1)
+(-1)^0.5
+-2^-2
+0.001 USD to EUR
+0.0000000001 USD to GBP

@@ -1,0 +1,81 @@
+namespace calculator
+
+// Minutes east of UTC, from CalculatorTimeZoneEvaluator.fixedOffsets.
+fn offset(code: str) -> i64 fails { Invalid } {
+    match code {
+        "utc" => 0
+        "gmt" => 0
+        "wet" => 0
+        "west" => 60
+        "bst" => 60
+        "cet" => 60
+        "cest" => 120
+        "eet" => 120
+        "eest" => 180
+        "msk" => 180
+        "msd" => 240
+        "irst" => 210
+        "jst" => 540
+        "nzst" => 720
+        "nzdt" => 780
+        "est" => -300
+        "edt" => -240
+        "cst" => -360
+        "cdt" => -300
+        "mst" => -420
+        "mdt" => -360
+        "pst" => -480
+        "pdt" => -420
+        "akst" => -540
+        "akdt" => -480
+        "ast" => -240
+        "adt" => -180
+        "nst" => -210
+        "ndt" => -150
+        "clt" => -240
+        "clst" => -180
+        "brt" => -180
+        "brst" => -120
+        _ => fail Invalid {}
+    }
+}
+
+fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+fn zone(s: str) -> str fails { Invalid } {
+    let parts = s.replace(" in ", " to ").split(" to ")
+    if parts.len() > 2 { fail Invalid {} }
+    let target = if parts.len() == 2 { parts[1].trim() } else { "gmt" }
+    let to = offset(target)?
+    let words = parts[0].trim().split(" ")
+    let last = words[words.len()-1].clone()
+    let source = (try offset(last)).ok()
+    if source.is_none() && parts.len() == 1 { fail Invalid {} }
+    let count = if source.is_some() { words.len()-1 } else { words.len() }
+    if count == 0 || count > 2 { fail Invalid {} }
+    if count == 2 && words[1] != "am" && words[1] != "pm" { fail Invalid {} }
+    let clock = std.text.join(words.slice(0, count), "")
+    let twelve = clock.ends_with("pm") || clock.ends_with("am")
+    let end = if twelve { clock.len()-2 } else { clock.len() }
+    let i: u64 = 0
+    while i < end {
+        if !digit(clock.byte(i)) && clock.byte(i) != ':' { fail Invalid {} }
+        i += 1
+    }
+    let hm = clock[0..end].clone().split(":")
+    if hm.len() > 2 || hm[0].len() > 2 || (hm.len() == 2 && hm[1].len() != 2) { fail Invalid {} }
+    let hour: Option<i64> = try std.num.parse_i64(hm[0])
+    let minute: Option<i64> = try std.num.parse_i64(if hm.len() == 2 { hm[1].clone() } else { "0" })
+    let .Some(h) = hour else { fail Invalid {} }
+    let .Some(m) = minute else { fail Invalid {} }
+    if h < 0 || h >= 24 || m < 0 || m >= 60 || (twelve && (h == 0 || h > 12)) { fail Invalid {} }
+    let hr = if twelve { h%12 + (if clock.ends_with("pm") { 12 } else { 0 }) } else { h }
+    let total = (hr*60 + m + to - (source ?? 0) + 2880) % 1440
+    let out = total / 60
+    let badge = std.text.upper(target)
+    if twelve {
+        let suffix = if out >= 12 { "pm" } else { "am" }
+        return "${(out+11)%12+1}:${two(total%60)} $suffix $badge"
+    }
+    "${two(out)}:${two(total%60)} $badge"
+}

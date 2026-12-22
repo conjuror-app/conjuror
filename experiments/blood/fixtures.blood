@@ -1,0 +1,95 @@
+namespace calculator
+
+// Same USD-based fixture and GBP locale currency as main.swift.
+fn rate(code: str) -> f64 fails { Invalid } {
+    match code {
+        "usd" => 1.0
+        "eur" => 0.8
+        "gbp" => 0.5
+        "jpy" => 100.0
+        "cad" => 1.25
+        _ => fail Invalid {}
+    }
+}
+
+fn currency(s: str) -> str fails { Invalid } {
+    let normalized = s.replace("$", " usd ").replace("£", " gbp ").replace("€", " eur ").replace("¥", " jpy ")
+    let parts = normalized.replace(" in ", " to ").split(" to ")
+    if parts.len() > 3 { fail Invalid {} }
+    let dest = if parts.len() == 1 { "gbp" } else { parts[parts.len()-1].trim() }
+    let target = rate(dest)?
+    let left = parts[0].trim()
+    let source = ""
+    let expr = ""
+    if parts.len() == 3 {
+        source = parts[1].trim()
+        expr = left.clone()
+    } else if left.len() > 4 && left.byte(3) == ' ' && (try rate(left[0..3])).is_ok() {
+        source = left[0..3].clone()
+        expr = left[4..].clone()
+    } else if left.len() > 4 && left.byte(left.len()-4) == ' ' {
+        source = left[left.len()-3..].clone()
+        expr = left[0..left.len()-4].clone()
+    } else { fail Invalid {} }
+    if parts.len() == 1 && source == dest { fail Invalid {} }
+    let base = rate(source)?
+    let value = arithmetic(expr, false)? / base * target
+    if !value.is_finite() { fail Invalid {} }
+    let places: u64 = if dest == "jpy" { 0 } else { 2 }
+    let code = std.text.upper(dest)
+    let magnitude = value.abs()
+    let minor = if places == 0 { 1.0 } else { 0.01 }
+    if magnitude < 1e-9 { return "${std.text.fmt_f64_fixed_ties_even(0.0, places)} $code" }
+    if magnitude >= minor { return "${std.text.fmt_f64_fixed_ties_even(value, places)} $code" }
+    // Retain four significant digits below the smallest currency unit.
+    let scaled = magnitude
+    let decimals: u64 = 3
+    while scaled < 1.0 { scaled *= 10.0; decimals += 1 }
+    let text = std.text.fmt_f64_fixed_ties_even(value, decimals)
+    let end = text.len()
+    while end > 0 && text.byte(end-1) == '0' { end -= 1 }
+    "${text[0..end]} $code"
+}
+
+// UTC fixture. Use calendar months for year/month offsets and elapsed time otherwise.
+fn relative(s: str) -> str fails { Invalid } {
+    let .Ok(now) = try std.time.parse_rfc3339("2024-02-29T15:30:00Z") else { fail Invalid {} }
+    let p = tokenize(s)?
+    let prefix = peek(p) == "now"
+    if prefix {
+        p.pos += 1
+        if peek(p) != "+" && peek(p) != "-" { fail Invalid {} }
+    } else if peek(p) == "-" || peek(p) == "+" { fail Invalid {} }
+    let n = amount(mut p)?
+    let name = take(mut p)?
+    if !prefix {
+        let tail = take(mut p)?
+        if tail == "ago" { n = -n }
+        else if tail != "from" || take(mut p)? != "now" { fail Invalid {} }
+    }
+    if peek(p) != "" || n == 0.0 || !n.is_finite() || n.abs() > 1000000000.0 { fail Invalid {} }
+    let dt = std.time.utc(now)
+    if name == "month" || name == "months" || name == "year" || name == "years" {
+        if n.to_i64().to_f64() != n || n.abs() > 1000.0 { fail Invalid {} }
+        let count = if name.starts_with("year") { n.to_i64() * 12 } else { n.to_i64() }
+        let .Some(date) = std.time.add_months_checked(dt.date, count) else { fail Invalid {} }
+        dt.date = date
+    } else {
+        let seconds: f64 = match name {
+            "second" | "seconds" => 1.0
+            "minute" | "minutes" => 60.0
+            "hour" | "hours" => 3600.0
+            "day" | "days" => 86400.0
+            "week" | "weeks" => 604800.0
+            _ => fail Invalid {}
+        }
+        let delta = n * seconds
+        if delta.abs() > 7000000000.0 { fail Invalid {} }
+        dt = std.time.utc(std.time.Timestamp { ns: now.ns + (delta * 1000000000.0).to_i64() })
+    }
+    let day = std.time.format_civil(dt, "%b %e, %Y").replace("  ", " ")
+    let h = dt.time.hour.to_i64()
+    let suffix = if h >= 12 { "PM" } else { "AM" }
+    let fmt = if name.starts_with("second") { "%M:%S" } else { "%M" }
+    "$day at ${(h+11)%12+1}:${std.time.format_civil(dt, fmt)} $suffix"
+}
