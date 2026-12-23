@@ -41,8 +41,8 @@ struct CalculatorTimeZoneEvaluator {
   let currentDate: Date
   let currentTimeZone: TimeZone
 
-  func evaluate(_ expression: String) -> CalculatorResult? {
-    guard let conversion = parse(expression),
+  func evaluate(_ expression: String, parts: CalculatorConversionParts) -> CalculatorResult? {
+    guard let conversion = parse(parts),
       let date = date(for: conversion.time, in: conversion.sourceTimeZone)
     else {
       return nil
@@ -72,8 +72,8 @@ struct CalculatorTimeZoneEvaluator {
     )
   }
 
-  private func parse(_ expression: String) -> Conversion? {
-    let (left, targetName) = patterns.splitConversion(expression)
+  private func parse(_ parts: CalculatorConversionParts) -> Conversion? {
+    let (left, targetName) = parts
 
     let targetTimeZone: TimeZone
     let targetAbbreviation: String?

@@ -72,7 +72,18 @@ struct CalculatorRelativeDateEvaluator {
   }
 
   func evaluate(_ expression: String) -> CalculatorResult? {
-    durationFromNow(expression) ?? offsetDate(expression) ?? difference(expression)
+    // The only unsigned forms end in “from now” or “ago”.
+    switch expression.last {
+    case "w", "W", "o", "O":
+      if let result = durationFromNow(expression) { return result }
+    default: break
+    }
+
+    let hasMinus = expression.utf8.contains(UInt8(ascii: "-"))
+    guard hasMinus || expression.utf8.contains(UInt8(ascii: "+")) else { return nil }
+
+    if let result = offsetDate(expression) { return result }
+    return hasMinus ? difference(expression) : nil
   }
 
   private func durationFromNow(_ expression: String) -> CalculatorResult? {

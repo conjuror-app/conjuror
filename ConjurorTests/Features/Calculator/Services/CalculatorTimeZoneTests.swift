@@ -14,6 +14,7 @@ extension CalculatorEngineTests {
     #expect(result?.display == "04:00")
     #expect(result?.targetBadge == "EST")
     #expect(result?.copyText == "04:00 EST")
+    #expect(engine.evaluate(" 10:00 BST->EST ")?.copyText == "04:00 EST")
   }
 
   @Test("Standard and daylight abbreviations use distinct offsets")

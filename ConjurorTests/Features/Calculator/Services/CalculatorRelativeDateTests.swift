@@ -15,6 +15,8 @@ extension CalculatorEngineTests {
     #expect(engine.evaluate("2 weeks ago")?.copyText == "Feb 15, 2024 at 3:30 PM")
     #expect(engine.evaluate("1 month from now")?.copyText == "Mar 29, 2024 at 3:30 PM")
     #expect(engine.evaluate("1 year ago")?.copyText == "Feb 28, 2023 at 3:30 PM")
+    #expect(engine.evaluate(" 1 DAY FROM NOW ")?.copyText == "Mar 1, 2024 at 3:30 PM")
+    #expect(engine.evaluate("2 weeks AGO")?.copyText == "Feb 15, 2024 at 3:30 PM")
   }
 
   @Test("Relative dates support fractional duration units")

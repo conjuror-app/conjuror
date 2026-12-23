@@ -15,6 +15,9 @@ struct CalculatorEngineTests {
     #expect(evaluate("(2 + 3) * 4") == "20")
     #expect(evaluate("-2^2") == "-4")
     #expect(evaluate("2^3^2") == "512")
+    #expect(evaluate("  (3.5 - 1)\t* 2  ") == "5")
+    #expect(evaluate("8 ÷ 2 − 1") == "3")
+    #expect(evaluate("1e-3 + 2") == "2.001")
   }
 
   @Test("Natural-language operators are recognized")
@@ -24,6 +27,8 @@ struct CalculatorEngineTests {
     #expect(evaluate("20 over 4") == "5")
     #expect(evaluate("10 mod 3") == "1")
     #expect(evaluate("2 to the power of 3") == "8")
+    #expect(evaluate("2 MULTIPLIED BY 3") == "6")
+    #expect(evaluate("2 Raised To 4") == "16")
   }
 
   @Test("Percentages use relative addition semantics")

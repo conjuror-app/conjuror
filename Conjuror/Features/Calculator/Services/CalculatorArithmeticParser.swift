@@ -246,15 +246,22 @@ enum CalculatorToken: Equatable {
 }
 
 enum CalculatorLexer {
-  static func tokenize(_ expression: String) -> [CalculatorToken]? {
-    let canonicalExpression =
-      expression
-      .lowercased()
+  private static func normalizeOperators(_ expression: String) -> String {
+    let lower = expression.lowercased()
+    guard lower.utf8.contains(UInt8(ascii: " ")),
+      lower.contains(where: \.isLetter)
+    else { return lower }
+
+    return
+      lower
       .replacingOccurrences(of: "multiplied by", with: "*")
       .replacingOccurrences(of: "divided by", with: "/")
       .replacingOccurrences(of: "to the power of", with: "^")
       .replacingOccurrences(of: "raised to", with: "^")
-    let characters = Array(canonicalExpression)
+  }
+
+  static func tokenize(_ expression: String) -> [CalculatorToken]? {
+    let characters = Array(normalizeOperators(expression))
     var index = 0
     var tokens = [CalculatorToken]()
 

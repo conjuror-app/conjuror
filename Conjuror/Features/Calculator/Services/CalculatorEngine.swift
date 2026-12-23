@@ -33,35 +33,53 @@ struct CalculatorEngine {
 
     let now = currentDate()
     let timeZone = currentTimeZone()
-    let evaluators: [(String) -> CalculatorResult?] = [
-      CalculatorRelativeDateEvaluator(
-        formatters: formatters,
-        patterns: patterns,
-        currentDate: now,
-        timeZone: timeZone,
-        numbers: numbers
-      ).evaluate,
-      CalculatorTimeZoneEvaluator(
-        patterns: patterns,
-        currentDate: now,
-        currentTimeZone: timeZone
-      ).evaluate,
-      CalculatorCurrencyEvaluator(
-        patterns: patterns,
-        numbers: numbers,
-        localeCurrencyCode: localeCurrencyCode,
-        rates: currencyRates
-      ).evaluate,
-      CalculatorRadixEvaluator().evaluate,
-      CalculatorQuantityEvaluator(numbers: numbers).evaluate,
-    ]
-
-    for evaluator in evaluators {
-      if let result = evaluator(trimmedExpression) {
-        return result
-      }
+    let dates = CalculatorRelativeDateEvaluator(
+      formatters: formatters,
+      patterns: patterns,
+      currentDate: now,
+      timeZone: timeZone,
+      numbers: numbers
+    )
+    if let result = dates.evaluate(trimmedExpression) {
+      return result
     }
 
+    // Dates can also consist entirely of digits, spaces and minus signs.
+    if CalculatorInput.isNumericExpression(trimmedExpression) {
+      return arithmetic(trimmedExpression)
+    }
+
+    let normalized = CalculatorInput.normalizeConversion(trimmedExpression)
+    let parts = patterns.splitConversion(normalized)
+    let zones = CalculatorTimeZoneEvaluator(
+      patterns: patterns,
+      currentDate: now,
+      currentTimeZone: timeZone
+    )
+    if let result = zones.evaluate(trimmedExpression, parts: parts) {
+      return result
+    }
+
+    let currency = CalculatorCurrencyEvaluator(
+      patterns: patterns,
+      numbers: numbers,
+      localeCurrencyCode: localeCurrencyCode,
+      rates: currencyRates
+    )
+    if let result = currency.evaluate(trimmedExpression, parts: parts) {
+      return result
+    }
+
+    let canonical = normalized.lowercased()
+    return CalculatorRadixEvaluator().evaluate(trimmedExpression, canonical: canonical)
+      ?? CalculatorQuantityEvaluator(numbers: numbers).evaluate(
+        trimmedExpression,
+        canonical: canonical
+      )
+      ?? arithmetic(trimmedExpression)
+  }
+
+  private func arithmetic(_ trimmedExpression: String) -> CalculatorResult? {
     guard let tokens = CalculatorLexer.tokenize(trimmedExpression) else {
       return nil
     }
@@ -90,16 +108,28 @@ enum CalculatorInput {
     expression.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  static func normalizeConversion(
-    _ expression: String,
-    lowercased: Bool = false
-  ) -> String {
-    let normalized = trimmed(expression)
+  static func isNumericExpression(_ expression: String) -> Bool {
+    expression.unicodeScalars.allSatisfy {
+      switch $0 {
+      case "0"..."9", ".", "+", "-", "*", "/", "^", "%", "(", ")", " ", "\t": true
+      default: false
+      }
+    }
+  }
+
+  static func normalizeConversion(_ expression: String) -> String {
+    guard expression.unicodeScalars.contains(">") || expression.unicodeScalars.contains("→") else {
+      return expression
+    }
+
+    return
+      expression
       .replacingOccurrences(of: "→", with: " to ")
       .replacingOccurrences(of: "->", with: " to ")
-    return lowercased ? normalized.lowercased() : normalized
   }
 }
+
+typealias CalculatorConversionParts = (source: String, target: String?)
 
 // Regex values are reused within an engine without sharing non-Sendable state globally.
 final class CalculatorPatterns {
@@ -114,9 +144,7 @@ final class CalculatorPatterns {
   let clockTime = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/.ignoresCase()
   private let connector = #/ (?:to|in) /#.ignoresCase()
 
-  func splitConversion(_ expression: String) -> (source: String, target: String?) {
-    let normalized = CalculatorInput.normalizeConversion(expression)
-
+  func splitConversion(_ normalized: String) -> CalculatorConversionParts {
     guard
       let range = normalized.firstMatch(of: connector)?.range
     else {
