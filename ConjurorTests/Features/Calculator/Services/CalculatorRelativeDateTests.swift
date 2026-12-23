@@ -83,6 +83,27 @@ extension CalculatorEngineTests {
     #expect(engine.evaluate("tomorrow + 12 hours")?.copyText == "Oct 16, 2026 at 12:00 PM")
   }
 
+  @Test("Date operands preserve ISO validation and English month spellings")
+  func testDateOperandFormats() {
+    let engine = relativeDateEngine(
+      currentDate: "2024-01-01T12:00:00Z",
+      timeZone: TimeZone(secondsFromGMT: 0)!
+    )
+
+    #expect(engine.evaluate("2024-02-28 + 1 day")?.copyText == "Feb 29, 2024")
+    #expect(engine.evaluate("2023-02-29 + 1 day") == nil)
+    #expect(engine.evaluate("2024 Jan. 01 + 1 day")?.copyText == "Jan 2, 2024")
+    #expect(engine.evaluate("1 SEPTEMBER 2024 + 1 day")?.copyText == "Sep 2, 2024")
+    #expect(engine.evaluate("Mar 1, 2024 - 2024-02-29")?.copyText == "1 day")
+  }
+
+  @Test("Hyphens in non-date expressions still reach the other evaluators")
+  func testNonDateOperands() {
+    #expect(evaluate("sqrt 9 + abs(-5)") == "8")
+    #expect(evaluate("1e-3 kg to g") == "1 g")
+    #expect(evaluate("1 gallon -> liters") == "3.785411784 L")
+  }
+
   @Test("Whole days use calendar arithmetic across daylight saving time")
   func testDaylightSavingDates() {
     let engine = relativeDateEngine(
