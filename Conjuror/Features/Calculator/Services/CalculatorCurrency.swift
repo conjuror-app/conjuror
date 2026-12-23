@@ -1,6 +1,7 @@
 import Foundation
 
 struct CalculatorCurrencyEvaluator {
+  let patterns: CalculatorPatterns
   let locale: Locale
   let localeCurrencyCode: String?
   let rates: CurrencyRates?
@@ -45,10 +46,10 @@ struct CalculatorCurrencyEvaluator {
   }
 
   private func parse(_ expression: String) -> Conversion? {
-    let (left, right) = CalculatorInput.splitConversion(expression)
+    let (left, right) = patterns.splitConversion(expression)
 
     if let right {
-      let (target, chainedTarget) = CalculatorInput.splitConversion(right)
+      let (target, chainedTarget) = patterns.splitConversion(right)
 
       if let chainedTarget {
         guard let amount = arithmeticValue(left),
