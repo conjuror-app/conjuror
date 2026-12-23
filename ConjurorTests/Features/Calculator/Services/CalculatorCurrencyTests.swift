@@ -55,6 +55,24 @@ extension CalculatorEngineTests {
     #expect(localeEngine.evaluate("1 GBP", currencyRates: rates) == nil)
   }
 
+  @Test("Currency precision follows the target code when rates change")
+  func testCurrencyPrecisionAcrossEvaluations() {
+    let rates = CurrencyRates(
+      base: "USD",
+      rates: ["EUR": 1, "JPY": 100, "BHD": 0.375],
+      fetchedAt: Date()
+    )
+    let result = engine.evaluate("1234 USD to EUR", currencyRates: rates)
+    #expect(result?.display == "1,234.00")
+    #expect(result?.copyText == "1234.00 EUR")
+    #expect(engine.evaluate("1 USD to JPY", currencyRates: rates)?.copyText == "100 JPY")
+    #expect(engine.evaluate("1 USD to BHD", currencyRates: rates)?.copyText == "0.375 BHD")
+
+    let updated = CurrencyRates(base: "USD", rates: ["EUR": 0.5], fetchedAt: Date())
+    #expect(engine.evaluate("1234 USD to EUR", currencyRates: updated)?.copyText == "617.00 EUR")
+    #expect(engine.evaluate("1 USD to JPY", currencyRates: updated) == nil)
+  }
+
   @Test("Disabled or unavailable currency conversion stays silent")
   func testUnavailableCurrency() {
     #expect(engine.evaluate("100 USD to EUR", currencyRates: nil) == nil)

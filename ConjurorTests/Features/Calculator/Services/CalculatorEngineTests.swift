@@ -64,6 +64,32 @@ struct CalculatorEngineTests {
     #expect(engine.evaluate("notes") == nil)
   }
 
+  @Test("Exact integers preserve localized digits and minus signs")
+  func testLocalizedIntegerFormatting() {
+    let arabic = CalculatorEngine(locale: Locale(identifier: "ar_EG"))
+    let swedish = CalculatorEngine(locale: Locale(identifier: "sv_SE"))
+
+    let result = arabic.evaluate("1234 + 1")
+    #expect(result?.display == "١٬٢٣٥")
+    #expect(result?.copyText == "١٢٣٥")
+    #expect(swedish.evaluate("0 - 1234")?.copyText == "−1234")
+    #expect(evaluate("0 / -1") == "0")
+    #expect(evaluate("2^53") == "9007199254740992")
+  }
+
+  @Test("Grouped display and ungrouped copy text share fractional precision")
+  func testLocalizedDecimalFormatting() {
+    let german = CalculatorEngine(locale: Locale(identifier: "de_DE"))
+    let result = german.evaluate("12345 kg to g")
+    #expect(result?.sourceDisplay == "12.345")
+    #expect(result?.display == "12.345.000")
+    #expect(result?.copyText == "12345000 g")
+
+    let fraction = german.evaluate("12345 + 0.25")
+    #expect(fraction?.display == "12.345,25")
+    #expect(fraction?.copyText == "12345,25")
+  }
+
   @Test("Compact formatting uses ten significant digits")
   func testSignificantDigits() {
     let result = engine.evaluate("2 / 3")

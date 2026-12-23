@@ -50,7 +50,7 @@ struct CalculatorRelativeDateEvaluator {
   private let patterns: CalculatorPatterns
   private let currentDate: Date
   private let timeZone: TimeZone
-  private let locale: Locale
+  private let numbers: CalculatorNumberFormatter
   private let calendar: Calendar
 
   init(
@@ -58,13 +58,13 @@ struct CalculatorRelativeDateEvaluator {
     patterns: CalculatorPatterns,
     currentDate: Date,
     timeZone: TimeZone,
-    locale: Locale
+    numbers: CalculatorNumberFormatter
   ) {
     self.formatters = formatters
     self.patterns = patterns
     self.currentDate = currentDate
     self.timeZone = timeZone
-    self.locale = locale
+    self.numbers = numbers
 
     var calendar = Calendar.autoupdatingCurrent
     calendar.timeZone = timeZone
@@ -123,16 +123,14 @@ struct CalculatorRelativeDateEvaluator {
       return nil
     }
 
-    let formatter = CalculatorNumberFormatter(locale: locale)
     let unitName = abs(value) == 1 ? unit.rawValue : unit.rawValue + "s"
 
-    let display = formatter.string(from: value, usesGroupingSeparator: true)
-    let copyText = formatter.string(from: value, usesGroupingSeparator: false)
+    let result = numbers.number(value)
 
     return CalculatorResult(
       expression: expression,
-      display: "\(display) \(unitName)",
-      copyText: "\(copyText) \(unitName)"
+      display: "\(result.display) \(unitName)",
+      copyText: "\(result.copyText) \(unitName)"
     )
   }
 

@@ -3,7 +3,7 @@ import Foundation
 struct CalculatorEngine {
   private let formatters: CalculatorDateFormatters
   private let patterns = CalculatorPatterns()
-  private let locale: Locale
+  private let numbers: CalculatorNumberFormatter
   private let currentDate: () -> Date
   private let currentTimeZone: () -> TimeZone
   private let localeCurrencyCode: String?
@@ -15,7 +15,7 @@ struct CalculatorEngine {
     currentTimeZone: @escaping () -> TimeZone = { .autoupdatingCurrent }
   ) {
     self.formatters = CalculatorDateFormatters(locale: locale)
-    self.locale = locale
+    self.numbers = CalculatorNumberFormatter(locale: locale)
     self.currentDate = currentDate
     self.currentTimeZone = currentTimeZone
     self.localeCurrencyCode = localeCurrencyCode
@@ -39,7 +39,7 @@ struct CalculatorEngine {
         patterns: patterns,
         currentDate: now,
         timeZone: timeZone,
-        locale: locale
+        numbers: numbers
       ).evaluate,
       CalculatorTimeZoneEvaluator(
         patterns: patterns,
@@ -48,12 +48,12 @@ struct CalculatorEngine {
       ).evaluate,
       CalculatorCurrencyEvaluator(
         patterns: patterns,
-        locale: locale,
+        numbers: numbers,
         localeCurrencyCode: localeCurrencyCode,
         rates: currencyRates
       ).evaluate,
       CalculatorRadixEvaluator().evaluate,
-      CalculatorQuantityEvaluator(locale: locale).evaluate,
+      CalculatorQuantityEvaluator(numbers: numbers).evaluate,
     ]
 
     for evaluator in evaluators {
@@ -75,15 +75,12 @@ struct CalculatorEngine {
       return nil
     }
 
-    let formatter = CalculatorNumberFormatter(locale: locale)
-
-    let display = formatter.string(from: value, usesGroupingSeparator: true)
-    let copyText = formatter.string(from: value, usesGroupingSeparator: false)
+    let result = numbers.number(value)
 
     return CalculatorResult(
       expression: trimmedExpression,
-      display: display,
-      copyText: copyText
+      display: result.display,
+      copyText: result.copyText
     )
   }
 }
@@ -133,16 +130,23 @@ final class CalculatorPatterns {
   }
 }
 
-struct CalculatorNumberFormatter {
+final class CalculatorNumberFormatter {
+  struct FormattedNumber {
+    let display: String
+    let copyText: String
+  }
+
   private static let maximumExactInteger = 9_007_199_254_740_992.0
   private static let maximumSignificantDigits = 10
 
   private let locale: Locale
+  private let fractionDigitsByCode = NSCache<NSString, NSNumber>()
   private let decimalSeparator: String
   private let groupingSeparator: String?
 
   init(locale: Locale) {
     self.locale = locale
+    fractionDigitsByCode.countLimit = 256
 
     let formatter = NumberFormatter()
     formatter.locale = locale
@@ -150,16 +154,13 @@ struct CalculatorNumberFormatter {
     groupingSeparator = formatter.groupingSeparator
   }
 
-  func string(
-    from value: Double,
-    usesGroupingSeparator: Bool
-  ) -> String {
+  func number(_ value: Double) -> FormattedNumber {
     let normalizedValue = value == 0 ? 0 : value
     let text =
       if normalizedValue.rounded() == normalizedValue,
         Swift.abs(normalizedValue) <= Self.maximumExactInteger
       {
-        String(format: "%.0f", locale: locale, normalizedValue)
+        Int64(normalizedValue).formatted(.number.grouping(.never).locale(locale))
       } else {
         String(
           format: "%.*g",
@@ -169,23 +170,17 @@ struct CalculatorNumberFormatter {
         )
       }
 
-    let ungroupedText = ungrouped(text)
-
-    return usesGroupingSeparator ? grouped(ungroupedText) : ungroupedText
+    return formattedNumber(from: text)
   }
 
-  func currencyString(
-    from value: Double,
-    currencyCode: String,
-    usesGroupingSeparator: Bool
-  ) -> String? {
+  func currency(_ value: Double, code: String) -> FormattedNumber? {
     guard value.isFinite else {
       return nil
     }
 
     let normalizedValue = value == 0 ? 0 : value
     let magnitude = Swift.abs(normalizedValue)
-    let fractionDigits = currencyFractionDigits(for: currencyCode)
+    let fractionDigits = currencyFractionDigits(for: code)
     let minorUnit = pow(10, -Double(fractionDigits))
     let text: String
 
@@ -209,26 +204,28 @@ struct CalculatorNumberFormatter {
       text = formatted
     }
 
-    let ungroupedText = ungrouped(text)
-
-    return usesGroupingSeparator ? grouped(ungroupedText) : ungroupedText
+    return formattedNumber(from: text)
   }
 
   private func currencyFractionDigits(for code: String) -> Int {
+    let key = code as NSString
+    if let cached = fractionDigitsByCode.object(forKey: key) {
+      return cached.intValue
+    }
+
     let formatter = NumberFormatter()
     formatter.locale = locale
     formatter.numberStyle = .currency
     formatter.currencyCode = code
 
-    return formatter.maximumFractionDigits
+    let count = formatter.maximumFractionDigits
+    fractionDigitsByCode.setObject(NSNumber(value: count), forKey: key)
+    return count
   }
 
-  private func ungrouped(_ text: String) -> String {
-    guard let groupingSeparator else {
-      return text
-    }
-
-    return text.replacingOccurrences(of: groupingSeparator, with: "")
+  private func formattedNumber(from text: String) -> FormattedNumber {
+    let copyText = groupingSeparator.map { text.replacingOccurrences(of: $0, with: "") } ?? text
+    return FormattedNumber(display: grouped(copyText), copyText: copyText)
   }
 
   private func grouped(_ text: String) -> String {
