@@ -78,6 +78,10 @@ pub fn main() -> u8 {
             std.sys.Stdio.eprintln("Invalid or missing calculator context: $path")
             return 2
         }
+        let arithmetic_only = i < args.len() && args[i] == "--arithmetic-only"
+        if arithmetic_only || (i < args.len() && args[i] == "--benchmark") {
+            return benchmark(args[i+1..], ctx, arithmetic_only)
+        }
         let json = i < args.len() && args[i] == "--json"
         if json { i += 1 }
         while i < args.len() {

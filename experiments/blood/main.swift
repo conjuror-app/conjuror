@@ -76,6 +76,73 @@ let rates =
     rates: context.rates,
     fetchedAt: now
   )
+
+@inline(never)
+func measure(
+  _ inputs: [String],
+  engine: CalculatorEngine,
+  rates: CurrencyRates?,
+  arithmeticOnly: Bool,
+  passes: Int
+) -> Int {
+  var total = 0
+  for _ in 0..<passes {
+    for input in inputs {
+      if arithmeticOnly {
+        guard let tokens = CalculatorLexer.tokenize(input) else { preconditionFailure() }
+        var parser = CalculatorParser(tokens: tokens)
+        guard let value = parser.parse(), parser.hasCalculatorIntent, value.isFinite else {
+          preconditionFailure()
+        }
+        total += Int(value.bitPattern >> 48)
+      } else if let result = engine.evaluate(input, currencyRates: rates) {
+        total +=
+          result.expression.utf8.count + result.display.utf8.count + result.copyText.utf8.count
+        total += result.sourceDisplay?.utf8.count ?? 0
+        total += result.targetBadge?.utf8.count ?? 0
+      } else {
+        total += 1
+      }
+    }
+  }
+  return total
+}
+
+let mode = args.dropFirst(3).first
+let arithmeticOnly = mode == "--arithmetic-only"
+if mode == "--benchmark" || arithmeticOnly {
+  let inputs = Array(args.dropFirst(4))
+  guard !inputs.isEmpty else { exit(2) }
+  let expected = measure(
+    inputs,
+    engine: engine,
+    rates: rates,
+    arithmeticOnly: arithmeticOnly,
+    passes: 1
+  )
+  var passes = 1
+  var samples = 0
+  while samples < 9 {
+    let start = DispatchTime.now().uptimeNanoseconds
+    let total = measure(
+      inputs,
+      engine: engine,
+      rates: rates,
+      arithmeticOnly: arithmeticOnly,
+      passes: passes
+    )
+    let elapsed = DispatchTime.now().uptimeNanoseconds - start
+    precondition(total == expected * passes)
+    if samples == 0 && elapsed < 20_000_000 {
+      passes *= 2
+      continue
+    }
+    print(elapsed, passes, total)
+    samples += 1
+  }
+  exit(0)
+}
+
 for expression in args.dropFirst(3) {
   let fields = engine.evaluate(expression, currencyRates: rates).map {
     result -> [String: String?] in

@@ -83,4 +83,45 @@ including a spring clock change, changing contexts and recursion limits.
   rate fetching, caching or system time-zone lookup. Keep the 42-unit registry
   and fixed zone table synchronized with production changes.
 - The comparison covers the engine result contract. It does not exercise the
-  application UI, internal error causes, a Swift/Blood bridge or performance.
+  application UI, internal error causes, a Swift/Blood bridge or UI latency.
+
+## Benchmark
+
+Run `python3 compare.py --benchmark` from this directory. It compiles Swift
+with `-O -whole-module-optimization` and Blood with `--release`, then checks
+all 1,148 results before timing the same binaries. Each process loads one
+context, warms up with one pass and doubles the batch size until the first
+sample takes at least 20 ms. The next eight samples use that batch size.
+The report gives the median and range of those nine batch means in µs/input.
+Engine order alternates between workloads.
+
+The native monotonic timers cover the evaluation loop and a checksum of the
+UTF-8 lengths of all five fields (one for rejection). The runner checks each
+batch against the parity output. Startup, metadata preparation, argument
+loading, JSON serialization and printing are outside the timers. The parser
+test uses the same six arithmetic inputs as the full arithmetic test. It
+only normalizes, tokenizes, parses and evaluates, consuming the high 16 bits
+of each double. The focused sets in `compare.py` use the leap-day context.
+
+Example on Apple M5, macOS 27.2.1, Apple Swift 6.4.4 and Blood 0.0.19.
+The mixed row averages four equally sized context medians. Each other row
+uses six selected inputs.
+
+| Workload | Swift µs/input | Blood µs/input |
+| --- | ---: | ---: |
+| Mixed | 436.150 | 0.595 |
+| Arithmetic through full engine | 403.663 | 0.718 |
+| Arithmetic parser and evaluator | 2.014 | 0.178 |
+| Quantities | 379.196 | 0.657 |
+| Radix | 289.730 | 0.368 |
+| Currency | 487.951 | 0.626 |
+| Time zones | 648.543 | 0.256 |
+| Dates | 881.516 | 0.281 |
+| Rejections | 292.889 | 0.485 |
+
+These numbers compare two implementations on repeated test inputs. Swift
+uses general Foundation services during evaluation. Blood uses narrower
+parsing and formatting rules and precomputed context metadata. The measured
+difference includes those design choices. The focused measurements do not
+attribute time to individual Swift services. No UI, bridge, cold-start or
+live rate update costs are measured.
