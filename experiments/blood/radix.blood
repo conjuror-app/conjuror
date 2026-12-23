@@ -1,6 +1,6 @@
 namespace calculator
 
-fn radix(s: str) -> str fails { Invalid } {
+fn radix(s: str) -> Answer fails { Invalid } {
     let words: Vec<str> = []
     for w in s.split(" ") {
         if w != "" { words.push(w.clone()) }
@@ -39,6 +39,13 @@ fn radix(s: str) -> str fails { Invalid } {
         n = n * source + d
         i += 1
     }
+    let badge = match target { 2 => "BIN", 8 => "OCT", 16 => "HEX", _ => "DEC" }
+    let value = render_radix(n, negative, target)
+    conversion(plain(value, value), render_radix(n, negative, source), badge)
+}
+
+fn render_radix(magnitude: u64, negative: bool, target: u64) -> str {
+    let n = magnitude
     let sign = if negative && n != 0 { "-" } else { "" }
     let prefix = match target { 2 => "0b", 8 => "0o", 16 => "0x", _ => "" }
     let alphabet = "0123456789ABCDEF"

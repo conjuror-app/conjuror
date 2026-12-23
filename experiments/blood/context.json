@@ -1,0 +1,11 @@
+{
+  "now": "2024-02-29T15:30:00Z",
+  "transitions": [],
+  "offset": 0,
+  "badge": "GMT",
+  "zones": {"EAT": 180, "IST": 330, "SGT": 480, "WAT": 60},
+  "currency": "GBP",
+  "base": "USD",
+  "rates": {"EUR": 0.8, "GBP": 0.5, "JPY": 100, "CAD": 1.25},
+  "precision": {"JPY": 0}
+}

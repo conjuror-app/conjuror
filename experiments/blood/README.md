@@ -1,8 +1,7 @@
 # Calculator in Blood
 
-Local experiment with Blood 0.0.19. The CLI evaluates each argument independently
-and prints one line of copy text or `nil` when the calculator should stay silent.
-The app and its build do not depend on this directory.
+Standalone experiment with Blood 0.0.19. The production engine, UI and app build
+have no dependency on this directory.
 
 ## Run from the repository root
 
@@ -10,63 +9,78 @@ The app and its build do not depend on this directory.
 cd experiments/blood
 export PATH="$HOME/.blood/bin:$PATH"
 blood run -- '123 + (25% + 10%)' '5ft 3in to cm' '255 to hex' '1/0'
+blood run -- --context context.json --json '10:00 EAT in IST' '2024-02-28 + 1 day'
 blood test
 blood test --release
 blood lint
 python3 compare.py
 ```
 
-The example prints `166.05`, `160.02 cm`, `0xFF` and `nil` on separate lines.
-The comparison needs Python 3, macOS Swift 6 with Foundation and the Blood
-executable at `~/.blood/bin/blood`. It builds temporary binaries using the
-production Calculator services and models directly for Swift. No app target,
-network request, or currency store is involved.
+The first example prints `166.05`, `160.02 cm`, `0xFF` and `nil` on separate
+lines. With `--json`, each argument produces a complete result object or JSON
+`null`. Pass `--context PATH` before `--json`. A missing or invalid context
+file exits with status 2.
 
-## What the comparison measures
+## Injecting data
 
-The runner passes identical arguments to both executables. It compares exact
-`CalculatorResult.copyText` and absence of a result. It exits nonzero on a
-baseline difference, row count mismatch or process failure. It does not test
-grouped display, source display, badges, UI integration or internal error causes.
+The CLI reads `context.json` in its working directory by default. Copy that
+file to try another snapshot. The Blood evaluator accepts a Context per call.
+It does no file or network I/O during evaluation.
 
-- `cases.txt` contains one expression per line, including an intentional empty
-  input. The corpus adapts the calculator service tests and adds boundary cases.
-  The local run matched 223 of 223, including 47 Swift rejections.
-- `gaps.txt` contains additional exploratory inputs. The runner prints both
-  outputs for each without counting them as passing tests. Swift returned
-  `365 days` for a date difference, `Feb 29, 2024` for an explicit date plus
-  one day and `12:30 IST` for `10:00 EAT in IST`. Blood returned `nil` for all
-  three. Move a probe into the baseline when support lands.
-- `calculator_tests.blood` independently pins representative results and checks
-  the recursion limit. The comparison uses live Swift output as its oracle.
+- `now` is an RFC 3339 instant. `offset` is the local offset in minutes east
+  of UTC at that instant. `badge` labels the default destination.
+- `zones` maps uppercase abbreviations to offsets in minutes. The fixed offsets
+  in `zones.blood` take precedence, as in Swift. The example includes EAT,
+  IST, SGT and WAT.
+- `transitions` is an ascending list of local zone changes. Each entry gives
+  `at` in Unix seconds and `before` and `after` in minutes east of UTC. Use
+  an empty list for fixed offsets. Keep the offset and badge consistent with
+  the instant when changing a snapshot.
+- `currency` is the default destination. An empty string disables implicit
+  currency conversion. `base` has a rate of one. Each entry in `rates` is
+  the number of currency units per unit of the base. An empty base simulates
+  unavailable rates. Use uppercase codes. `precision` gives the number of
+  fractional digits for each currency, defaulting to two.
 
-Both sides use 2024-02-29 at 15:30 UTC, en_US_POSIX conventions and GBP as the
-local currency. One USD buys 0.8 EUR, 0.5 GBP, 100 JPY or 1.25 CAD.
-Keep the fixtures in `main.swift` and `fixtures.blood` synchronized.
+## Comparison with Swift
 
-## Scope and limitations
+The runner needs Python 3, macOS Swift 6 with Foundation and Blood at
+`~/.blood/bin/blood`. It builds both CLIs in a temporary directory. The Swift
+CLI compiles the production calculator models and evaluators directly.
+It also exports platform data for Blood once per batch, independently of the
+expressions. Foundation resolves the optional IANA zone name, abbreviations,
+local clock transitions from 1900 through 2199 and currency precision.
+Parsing, evaluation and formatting run independently in each engine.
 
-- The precedence parser tracks calculator intent and percentage state, handles
-  implicit products, functions, words, Unicode operators and scientific input.
-  It limits recursion to 128 levels. The byte lexer accepts a narrower set of
-  whitespace and spelling variants than Swift's Character and regex APIs.
-- Quantities accumulate in base units, with separate rules for temperatures
-  and composite terms. `registry.blood` snapshots all 42 units, aliases, scales,
-  offsets and default targets. Radix conversions check signed 64-bit bounds
-  before multiplying the unsigned magnitude.
-- Blood's shortest decimal and fixed precision formatters needed extra logic
-  to approximate Foundation's ten significant digits and currency precision.
-  Other locales, floating-point rounding boundaries and math library results
-  can differ. Currency support uses the five fixture codes and common symbols.
-  Fetching, caching, stale rates and the full ISO currency metadata are outside
-  the experiment.
-- Blood's civil date helpers support UTC offsets from now, including calendar
-  months and years. The port bounds elapsed offsets at seven billion seconds
-  and calendar amounts at 1,000 months or years. It omits explicit date parsing,
-  date subtraction, DST and localized date conventions. `zones.blood` snapshots
-  Swift's fixed offsets and uses GMT as the default. It has no equivalent here
-  for Foundation's system abbreviation lookup.
-- Registry and zone snapshots are independent of Swift at runtime. Recheck
-  them when the production tables change. For an app integration, keep locale,
-  calendar, time-zone and rate services on the Swift side until those gaps are
-  resolved and the full result metadata has comparison coverage.
+`cases.txt` contains 287 expressions including an intentional empty line.
+The runner checks exact equality of `expression`, `display`, `copyText`,
+`sourceDisplay` and `targetBadge`, including null values and rejection of the
+whole input. A difference, missing field, wrong row count or failed process
+makes the run fail. The former date and abbreviation probes are regression
+cases. The local run matched all 1,148 combinations.
+
+| Context | Local setting | Currency data | Swift rejections |
+| --- | --- | --- | ---: |
+| leap | Leap day 2024, GMT | USD base, GBP default | 72 |
+| summer | August 2026, London | EUR base, USD default, zero CAD rate | 69 |
+| winter | October 2026, London after the clock change | USD base, negative CAD rate | 76 |
+| no-rates | October 2026, Kolkata across local midnight | No rates or default | 86 |
+
+`calculator_tests.blood` pins representative results independently of Swift,
+including a spring clock change, changing contexts and recursion limits.
+
+## Remaining limits
+
+- Formatting targets en_US_POSIX. Other locales, rounding boundaries and math
+  library differences remain unverified. The lexer handles fewer Unicode
+  whitespace and spelling variants than Swift. Recursion stops at depth 128.
+- Date parsing covers English month names, ISO dates and relative operands.
+  The Swift difference parser splits at the first hyphen, so use a named month
+  on the left of a date difference. Offsets are bounded at seven billion
+  seconds or 1,000 calendar units. Ambiguous or nonexistent local times and
+  historical zone changes outside the supplied data may differ.
+- The standalone CLI needs supplied zone and currency metadata. It has no live
+  rate fetching, caching or system time-zone lookup. Keep the 42-unit registry
+  and fixed zone table synchronized with production changes.
+- The comparison covers the engine result contract. It does not exercise the
+  application UI, internal error causes, a Swift/Blood bridge or performance.

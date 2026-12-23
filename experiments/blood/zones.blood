@@ -1,7 +1,7 @@
 namespace calculator
 
 // Minutes east of UTC, from CalculatorTimeZoneEvaluator.fixedOffsets.
-fn offset(code: str) -> i64 fails { Invalid } {
+fn offset(code: str, ctx: Context) -> i64 fails { Invalid } {
     match code {
         "utc" => 0
         "gmt" => 0
@@ -36,20 +36,24 @@ fn offset(code: str) -> i64 fails { Invalid } {
         "clst" => -180
         "brt" => -180
         "brst" => -120
-        _ => fail Invalid {}
+        _ => {
+            let .Some(n) = ctx.zones.lookup(std.text.upper(code)) else { fail Invalid {} }
+            if n < -1080 || n > 1080 { fail Invalid {} }
+            n
+        }
     }
 }
 
 fn two(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
 
-fn zone(s: str) -> str fails { Invalid } {
+fn zone(s: str, ctx: Context) -> Answer fails { Invalid } {
     let parts = s.replace(" in ", " to ").split(" to ")
     if parts.len() > 2 { fail Invalid {} }
-    let target = if parts.len() == 2 { parts[1].trim() } else { "gmt" }
-    let to = offset(target)?
+    let target = if parts.len() == 2 { parts[1].trim() } else { ctx.badge.clone() }
+    let to = if parts.len() == 2 { offset(target, ctx)? } else { ctx.offset }
     let words = parts[0].trim().split(" ")
     let last = words[words.len()-1].clone()
-    let source = (try offset(last)).ok()
+    let source = (try offset(last, ctx)).ok()
     if source.is_none() && parts.len() == 1 { fail Invalid {} }
     let count = if source.is_some() { words.len()-1 } else { words.len() }
     if count == 0 || count > 2 { fail Invalid {} }
@@ -70,12 +74,17 @@ fn zone(s: str) -> str fails { Invalid } {
     let .Some(m) = minute else { fail Invalid {} }
     if h < 0 || h >= 24 || m < 0 || m >= 60 || (twelve && (h == 0 || h > 12)) { fail Invalid {} }
     let hr = if twelve { h%12 + (if clock.ends_with("pm") { 12 } else { 0 }) } else { h }
-    let total = (hr*60 + m + to - (source ?? 0) + 2880) % 1440
-    let out = total / 60
+    let total = (hr*60 + m + to - (source ?? ctx.offset) + 2880) % 1440
     let badge = std.text.upper(target)
+    let value = clock_text(total, twelve)
+    conversion(plain(value, "$value $badge"), clock_text(hr*60+m, twelve), badge)
+}
+
+fn clock_text(total: i64, twelve: bool) -> str {
+    let out = total / 60
     if twelve {
         let suffix = if out >= 12 { "pm" } else { "am" }
-        return "${(out+11)%12+1}:${two(total%60)} $suffix $badge"
+        return "${(out+11)%12+1}:${two(total%60)} $suffix"
     }
-    "${two(out)}:${two(total%60)} $badge"
+    "${two(out)}:${two(total%60)}"
 }

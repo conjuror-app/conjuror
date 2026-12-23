@@ -1,0 +1,198 @@
+namespace calculator
+
+// Civil dates keep calendar arithmetic independent of Timestamp's nanosecond range.
+@derive(Copy)
+struct Operand {
+    date: std.time.Date
+    seconds: f64
+    timed: bool
+}
+
+fn month_number(name: str) -> i64 fails { Invalid } {
+    match name {
+        "jan" | "january" => 1
+        "feb" | "february" => 2
+        "mar" | "march" => 3
+        "apr" | "april" => 4
+        "may" => 5
+        "jun" | "june" => 6
+        "jul" | "july" => 7
+        "aug" | "august" => 8
+        "sep" | "september" => 9
+        "oct" | "october" => 10
+        "nov" | "november" => 11
+        "dec" | "december" => 12
+        _ => fail Invalid {}
+    }
+}
+
+fn named_date(s: str, year: i32) -> std.time.Date fails { Invalid } {
+    if (try std.time.parse_date(s)) is .Ok(date) { return date }
+    let words = s.replace(",", "").split(" ")
+    if words.len() != 2 && words.len() != 3 { fail Invalid {} }
+    let first = (try month_number(words[0])).ok()
+    let month = if first is .Some(m) { m } else { month_number(words[1])? }
+    let day = if first.is_some() { words[1].clone() } else { words[0].clone() }
+    let dd = if day.len() == 1 { "0$day" } else { day.clone() }
+    let yyyy = if words.len() == 3 { words[2].clone() } else { "$year" }
+    let .Ok(date) = try std.time.parse_date("$yyyy-${two(month)}-$dd") else { fail Invalid {} }
+    date
+}
+
+fn operand(s: str, now: Operand) -> Operand fails { Invalid } {
+    if s == "now" { return now }
+    let date = match s {
+        "today" => now.date
+        "yesterday" => std.time.add_days(now.date, -1)
+        "tomorrow" => std.time.add_days(now.date, 1)
+        _ => named_date(s, now.date.year)?
+    }
+    Operand { date: date, seconds: 0.0, timed: false }
+}
+
+fn singular(name: str) -> str {
+    if name.ends_with("s") { return name[0..name.len()-1].clone() }
+    name.clone()
+}
+
+fn duration(name: str) -> f64 fails { Invalid } {
+    match name {
+        "second" => 1.0
+        "minute" => 60.0
+        "hour" => 3600.0
+        "day" => 86400.0
+        "week" => 604800.0
+        _ => fail Invalid {}
+    }
+}
+
+// Transition instants are UTC seconds. Local lookups use the pre-change
+// clock to resolve a wall time. The injected offset disambiguates "now".
+fn zone_seconds(ctx: Context, seconds: f64, local: bool) -> f64 {
+    if ctx.transitions.is_empty() { return ctx.offset.to_f64()*60.0 }
+    let offset = ctx.transitions[0].before
+    for change in ctx.transitions {
+        let threshold = change.at.to_f64() + (if local { change.before.to_f64()*60.0 } else { 0.0 })
+        if seconds < threshold { break }
+        offset = change.after
+    }
+    offset.to_f64()*60.0
+}
+
+fn wall_seconds(value: Operand) -> f64 {
+    std.time.days_from_civil(value.date).to_f64()*86400.0 + value.seconds
+}
+
+fn local_offset(value: Operand, ctx: Context) -> f64 {
+    if value.timed { return ctx.offset.to_f64()*60.0 }
+    zone_seconds(ctx, wall_seconds(value), true)
+}
+
+fn shift(start: Operand, n: f64, unit_name: str, ctx: Context) -> Operand fails { Invalid } {
+    if !n.is_finite() || n == 0.0 || n.abs() > 10000000000.0 { fail Invalid {} }
+    if unit_name == "month" || unit_name == "year" {
+        if n.to_i64().to_f64() != n || n.abs() > 1000.0 { fail Invalid {} }
+        let count = if unit_name == "year" { n.to_i64()*12 } else { n.to_i64() }
+        let .Some(date) = std.time.add_months_checked(start.date, count) else { fail Invalid {} }
+        return Operand { date: date, seconds: start.seconds, timed: start.timed }
+    }
+    let delta = n * duration(unit_name)?
+    if delta.abs() > 7000000000.0 { fail Invalid {} }
+    // Whole calendar days/weeks preserve local time. Smaller units and
+    // fractional remainders advance the underlying instant.
+    let calendar = unit_name == "day" || unit_name == "week"
+    let whole = if calendar { n.to_i64().to_f64()*duration(unit_name)? } else { 0.0 }
+    let before = if whole == 0.0 { local_offset(start, ctx) }
+        else { zone_seconds(ctx, wall_seconds(start) + whole, true) }
+    let after = zone_seconds(ctx, wall_seconds(start) + delta - before, false)
+    let seconds = start.seconds + delta + (after - before)
+    let days = (seconds / 86400.0).to_i64()
+    seconds -= days.to_f64()*86400.0
+    if seconds < 0.0 { days -= 1; seconds += 86400.0 }
+    let .Some(date) = std.time.add_days_checked(start.date, days) else { fail Invalid {} }
+    Operand { date: date, seconds: seconds, timed: start.timed }
+}
+
+fn date_text(value: Operand, name: str) -> Answer {
+    let clock = std.time.utc(std.time.Timestamp { ns: value.seconds.to_i64()*1000000000 })
+    clock.date = value.date
+    let day = std.time.format_civil(clock, "%b %e, %Y").replace("  ", " ")
+    if !value.timed && value.seconds == 0.0 && name != "second" && name != "minute" && name != "hour" {
+        return plain(day, day)
+    }
+    let h = clock.time.hour.to_i64()
+    let suffix = if h >= 12 { "PM" } else { "AM" }
+    let fmt = if name == "second" { "%M:%S" } else { "%M" }
+    let text = "$day at ${(h+11)%12+1}:${std.time.format_civil(clock, fmt)} $suffix"
+    plain(text, text)
+}
+
+fn elapsed(start: Operand, finish: Operand) -> f64 {
+    let days = std.time.days_from_civil(finish.date) - std.time.days_from_civil(start.date)
+    days.to_f64()*86400.0 + finish.seconds - start.seconds
+}
+
+fn difference(start: Operand, finish: Operand, name: str, ctx: Context) -> Answer fails { Invalid } {
+    let value: f64 = 0.0
+    if name == "month" || name == "year" {
+        let years = finish.date.year.to_i64() - start.date.year.to_i64()
+        let months = years*12 + finish.date.month.to_i64() - start.date.month.to_i64()
+        let count = if name == "year" { years } else { months }
+        // Discard a partial final month or year in either direction.
+        if count != 0 {
+            let anchor = shift(start, count.to_f64(), name, ctx)?
+            let rest = elapsed(anchor, finish)
+            if count > 0 && rest < 0.0 { count -= 1 }
+            if count < 0 && rest > 0.0 { count += 1 }
+        }
+        value = count.to_f64()
+    } else {
+        let seconds = elapsed(start, finish)
+        if start.timed || finish.timed {
+            seconds += local_offset(start, ctx) - local_offset(finish, ctx)
+        }
+        value = seconds / duration(name)?
+    }
+    let label = if value.abs() == 1.0 { name.clone() } else { "${name}s" }
+    let n = number(value)?
+    plain("${grouped(n)} $label", "$n $label")
+}
+
+fn date_offset(start: Operand, text: str, negative: bool, ctx: Context) -> Answer fails { Invalid } {
+    let p = tokenize(text)?
+    let raw = take(mut p)?
+    if raw.contains("e") || raw.ends_with(".") { fail Invalid {} }
+    let .Ok(n) = try std.num.parse_f64(raw) else { fail Invalid {} }
+    let name = singular(take(mut p)?)
+    if peek(p) != "" || n <= 0.0 { fail Invalid {} }
+    date_text(shift(start, if negative { -n } else { n }, name, ctx)?, name)
+}
+
+fn relative(s: str, ctx: Context) -> Answer fails { Invalid } {
+    if !s.contains("+") && !s.contains("-") && !s.ends_with(" ago") && !s.ends_with(" from now") {
+        fail Invalid {}
+    }
+    let .Ok(stamp) = try std.time.parse_rfc3339(ctx.now) else { fail Invalid {} }
+    let local = std.time.at_offset(stamp, ctx.offset*60)
+    let t = local.time
+    let seconds = t.hour.to_f64()*3600.0 + t.minute.to_f64()*60.0 + t.second.to_f64()
+    let now = Operand { date: local.date, seconds: seconds, timed: true }
+    if s.ends_with(" ago") { return date_offset(now, s[0..s.len()-4], true, ctx)? }
+    if s.ends_with(" from now") { return date_offset(now, s[0..s.len()-9], false, ctx)? }
+
+    // Skip the two hyphens in a leading ISO date.
+    let iso = s.len() >= 10 && s.is_char_boundary(10) && (try std.time.parse_date(s[0..10])).is_ok()
+    let i: u64 = if iso { 10 } else { 0 }
+    while i < s.len() && s.byte(i) != '+' && s.byte(i) != '-' { i += 1 }
+    if i == s.len() { fail Invalid {} }
+    let left = operand(s[0..i].trim(), now)?
+    let right = s[i+1..].trim()
+    let negative = s.byte(i) == '-'
+    if (try date_offset(left, right, negative, ctx)) is .Ok(result) { return result }
+    // Swift's difference pattern splits at the first hyphen, including those in ISO dates.
+    if !negative || iso { fail Invalid {} }
+    let parts = right.replace(" in ", " to ").split(" to ")
+    if parts.len() > 2 { fail Invalid {} }
+    let name = if parts.len() == 2 { singular(parts[1]) } else { "day" }
+    difference(operand(parts[0], now)?, left, name, ctx)?
+}

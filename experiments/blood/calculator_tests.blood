@@ -1,39 +1,101 @@
 namespace calculator
 
 test "powers bind right, above signs, and functions accept implicit arguments" {
-    assert (try evaluate("-2^2")).ok() == .Some("-4")
-    assert (try evaluate("2^3^2")).ok() == .Some("512")
-    assert (try evaluate("2sqrt 9")).ok() == .Some("6")
+    provide { std.sys.Host } {
+        assert (try evaluate("-2^2")).ok() == .Some("-4")
+        assert (try evaluate("2^3^2")).ok() == .Some("512")
+        assert (try evaluate("2sqrt 9")).ok() == .Some("6")
+    }
 }
 
 test "percent addition retains the percent flag only for two percentages" {
-    assert (try evaluate("123 + (25% + 10%)")).ok() == .Some("166.05")
-    assert (try evaluate("123 + 25% + 10%")).ok() == .Some("169.125")
+    provide { std.sys.Host } {
+        assert (try evaluate("123 + (25% + 10%)")).ok() == .Some("166.05")
+        assert (try evaluate("123 + 25% + 10%")).ok() == .Some("169.125")
+    }
 }
 
 test "no intent, domain errors, trailing input and excessive recursion stay silent" {
-    for s in ["(42)", "sqrt(-1)", "1/0", "1e400", "3 + 2)", "5 mod 0", "🐈"] {
-        assert (try evaluate(s)).is_err()
+    provide { std.sys.Host } {
+        for s in ["(42)", "sqrt(-1)", "1/0", "1e400", "3 + 2)", "5 mod 0", "🐈"] {
+            assert (try evaluate(s)).is_err()
+        }
+        let deep = "pi"
+        for i in 0..150 { deep.push("^2") }
+        assert (try evaluate(deep)).is_err()
     }
-    let deep = "pi"
-    for i in 0..150 { deep.push("^2") }
-    assert (try evaluate(deep)).is_err()
 }
 
 test "composites, defaults and dimensions" {
-    assert (try evaluate("1 oz")).ok() == .Some("28.34952312 g")
-    assert (try evaluate("10 kg - 1 kg 500 g")).ok() == .Some("8.5 kg")
-    assert (try evaluate("1 kg + 1 ft")).is_err()
-    assert (try evaluate("1 f + 1 c")).is_err()
+    provide { std.sys.Host } {
+        assert (try evaluate("1 oz")).ok() == .Some("28.34952312 g")
+        assert (try evaluate("10 kg - 1 kg 500 g")).ok() == .Some("8.5 kg")
+        assert (try evaluate("1 kg + 1 ft")).is_err()
+        assert (try evaluate("1 f + 1 c")).is_err()
+    }
 }
 
 test "radix boundaries" {
-    assert (try evaluate("-0x8000000000000000")).ok() == .Some("-9223372036854775808")
-    assert (try evaluate("0x8000000000000000")).is_err()
+    provide { std.sys.Host } {
+        assert (try evaluate("-0x8000000000000000")).ok() == .Some("-9223372036854775808")
+        assert (try evaluate("0x8000000000000000")).is_err()
+    }
 }
 
 test "fixture conversions" {
-    assert (try evaluate("1 year ago")).ok() == .Some("Feb 28, 2023 at 3:30 PM")
-    assert (try evaluate("10:00 NST in GMT")).ok() == .Some("13:30 GMT")
-    assert (try evaluate("£(2 + 3) * 10 → $")).ok() == .Some("100.00 USD")
+    provide { std.sys.Host } {
+        assert (try evaluate("1 year ago")).ok() == .Some("Feb 28, 2023 at 3:30 PM")
+        assert (try evaluate("10:00 NST in GMT")).ok() == .Some("13:30 GMT")
+        assert (try evaluate("£(2 + 3) * 10 → $")).ok() == .Some("100.00 USD")
+    }
+}
+
+fn evaluate(s: str) -> str needs { std.sys.Fs } fails { Invalid } {
+    let ctx = context("context.json")?
+    evaluate_with(s, ctx)?.copyText.clone()
+}
+
+test "date offsets, date differences and system abbreviations" {
+    provide { std.sys.Host } {
+        assert (try evaluate("1 jan 2026 - 2025-01-01")).ok() == .Some("365 days")
+        assert (try evaluate("2024-02-28 + 1 day")).ok() == .Some("Feb 29, 2024")
+        assert (try evaluate("10:00 EAT in IST")).ok() == .Some("12:30 IST")
+        assert (try evaluate("2023-02-29 + 1 day")).is_err()
+    }
+}
+
+test "changing context changes all relevant outputs without leaking state" {
+    provide { std.sys.Host } {
+        let .Ok(ctx) = try context("context.json") else { assert false; return }
+        ctx.now = "2026-10-15T23:30:00Z"
+        ctx.offset = 330
+        ctx.badge = "IST"
+        ctx.rates.insert("GBP", 0.75)
+        let .Ok(a) = try evaluate_with("  2000 USD  ", ctx) else { assert false; return }
+        assert a.expression == "2000 USD"
+        assert a.display == "1,500.00"
+        assert a.copyText == "1500.00 GBP"
+        assert a.sourceDisplay == .Some("2,000")
+        assert a.targetBadge == .Some("GBP")
+        let .Ok(b) = try evaluate_with("today + 1 day", ctx) else { assert false; return }
+        assert b.copyText == "Oct 17, 2026"
+        let .Ok(c) = try evaluate_with("12:00 GMT", ctx) else { assert false; return }
+        assert c.copyText == "17:30 IST"
+        ctx.base = ""
+        assert (try evaluate_with("2000 USD", ctx)).is_err()
+        assert (try evaluate("2000 USD")).ok() == .Some("1000.00 GBP")
+    }
+}
+
+test "calendar days and elapsed hours differ across a spring transition" {
+    provide { std.sys.Host } {
+        let .Ok(ctx) = try context("context.json") else { assert false; return }
+        ctx.now = "2026-03-28T12:00:00Z"
+        let .Ok(change) = try std.time.parse_rfc3339("2026-03-29T01:00:00Z") else { assert false; return }
+        ctx.transitions.push(Transition { at: change.ns/1000000000, before: 0, after: 60 })
+        let .Ok(day) = try evaluate_with("now + 1 day", ctx) else { assert false; return }
+        let .Ok(hours) = try evaluate_with("now + 24 hours", ctx) else { assert false; return }
+        assert day.copyText == "Mar 29, 2026 at 12:00 PM"
+        assert hours.copyText == "Mar 29, 2026 at 1:00 PM"
+    }
 }

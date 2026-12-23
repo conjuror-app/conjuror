@@ -41,9 +41,10 @@ fn term(mut p: Parser) -> Term fails { Invalid } {
     Term { base: base, leading: move leading, single: single }
 }
 
-fn quantity(s: str) -> str fails { Invalid } {
+fn quantity(s: str) -> Answer fails { Invalid } {
     let p = tokenize(s.replace("−", "-"))?
     let left = term(mut p)?
+    let first = left.leading.clone()
     while peek(p) == "+" || peek(p) == "-" {
         let op = take(mut p)?
         let right = term(mut p)?
@@ -71,5 +72,7 @@ fn quantity(s: str) -> str fails { Invalid } {
     }
     if peek(p) != "" { fail Invalid {} }
     let x = (left.base - left.leading.offset) / left.leading.scale
-    "${number(x)?} ${left.leading.symbol}"
+    let value = number(x)?
+    let source = number((left.base - first.offset) / first.scale)?
+    conversion(plain(grouped(value), "$value ${left.leading.symbol}"), grouped(source), left.leading.symbol)
 }

@@ -1,26 +1,111 @@
 namespace calculator
+
 @derive(Copy) struct Invalid {}
+
+@derive(Copy, std.Json)
+struct Transition {
+    at: i64
+    before: i64
+    after: i64
+}
+
+@derive(std.Json)
+struct Context {
+    transitions: Vec<Transition>
+    now: str
+    offset: i64
+    badge: str
+    zones: Map<str, i64>
+    currency: str
+    base: str
+    rates: Map<str, f64>
+    precision: Map<str, u64>
+}
+
+@derive(std.Json)
+struct Answer {
+    expression: str
+    display: str
+    copyText: str
+    sourceDisplay: Option<str>
+    targetBadge: Option<str>
+}
+
+fn plain(display: str, copy: str) -> Answer {
+    Answer { expression: "", display: display.clone(), copyText: copy.clone(), sourceDisplay: .None, targetBadge: .None }
+}
+
+fn conversion(move answer: Answer, source: str, badge: str) -> Answer {
+    answer.sourceDisplay = .Some(source.clone())
+    answer.targetBadge = .Some(badge.clone())
+    answer
+}
+
+fn grouped(s: str) -> str {
+    if s.contains("E") { return s.clone() }
+    let end = s.split(".")[0].len()
+    let out = ""
+    let i: u64 = 0
+    while i < end {
+        if i > 0 && (end-i)%3 == 0 && s.byte(i-1) != '-' { out.push(",") }
+        out.push(s[i..i+1])
+        i += 1
+    }
+    out.push(s[end..])
+    out
+}
+
+fn context(path: str) -> Context needs { std.sys.Fs } fails { Invalid } {
+    let contents: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(raw) = contents else { fail Invalid {} }
+    let .Ok(ctx) = try std.json.decode<Context>(raw) else { fail Invalid {} }
+    if ctx.offset < -1080 || ctx.offset > 1080 || (try std.time.parse_rfc3339(ctx.now)).is_err() { fail Invalid {} }
+    for change in ctx.transitions {
+        if change.before < -1080 || change.before > 1080 || change.after < -1080 || change.after > 1080 {
+            fail Invalid {}
+        }
+    }
+    ctx
+}
 
 pub fn main() -> u8 {
     provide { std.sys.Host } {
-        for arg in std.os.args() {
-            let result = (try evaluate(arg)).ok() ?? "nil"
-            if (try std.sys.Stdio.write_out("$result\n")).is_err() { return 1 }
+        let args = std.os.args()
+        let i: u64 = 0
+        let path = "context.json"
+        if args.len() >= 2 && args[0] == "--context" { path = args[1].clone(); i = 2 }
+        let .Ok(ctx) = try context(path) else {
+            std.sys.Stdio.eprintln("Invalid or missing calculator context: $path")
+            return 2
+        }
+        let json = i < args.len() && args[i] == "--json"
+        if json { i += 1 }
+        while i < args.len() {
+            let result = (try evaluate_with(args[i], ctx)).ok()
+            let line = if json { std.json.encode(result) }
+                else if result is .Some(a) { a.copyText.clone() } else { "nil" }
+            if (try std.sys.Stdio.write_out("$line\n")).is_err() { return 1 }
+            i += 1
         }
         0
     }
 }
 
-fn evaluate(input: str) -> str fails { Invalid } {
-    let s = std.text.lower(input.trim())
+fn evaluate_with(input: str, ctx: Context) -> Answer fails { Invalid } {
+    let trimmed = input.trim()
+    let s = std.text.lower(trimmed)
     let converted = s.replace("→", " to ").replace("->", " to ")
-    if (try relative(s)) is .Ok(d) { return d }
-    if (try zone(converted)) is .Ok(z) { return z }
-    if (try currency(converted)) is .Ok(c) { return c }
-    if (try radix(converted)) is .Ok(r) { return r }
-    if (try quantity(converted)) is .Ok(q) { return q }
-    let x = arithmetic(s, true)?
-    number(x)?
+    let result = if (try relative(s, ctx)) is .Ok(d) { d }
+        else if (try zone(converted, ctx)) is .Ok(z) { z }
+        else if (try currency(converted, ctx)) is .Ok(c) { c }
+        else if (try radix(converted)) is .Ok(r) { r }
+        else if (try quantity(converted)) is .Ok(q) { q }
+        else {
+            let n = number(arithmetic(s, true)?)?
+            plain(grouped(n), n)
+        }
+    result.expression = move trimmed
+    result
 }
 
 fn number(x: f64) -> str fails { Invalid } {
