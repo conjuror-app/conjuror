@@ -76,6 +76,17 @@ extension CalculatorEngineTests {
     #expect(engine.evaluate("1 USD to JPY", currencyRates: updated) == nil)
   }
 
+  @Test("Localized currency rounds ties to even and keeps sub-cent precision")
+  func testLocalizedCurrencyRounding() {
+    let engine = CalculatorEngine(locale: Locale(identifier: "de_DE"))
+    let rates = CurrencyRates(base: "USD", rates: ["EUR": 1], fetchedAt: Date())
+    let result = engine.evaluate("-1234.125 USD->EUR", currencyRates: rates)
+    #expect(result?.display == "-1.234,12")
+    #expect(result?.copyText == "-1234,12 EUR")
+    #expect(engine.evaluate("1.015 USD to EUR", currencyRates: rates)?.copyText == "1,02 EUR")
+    #expect(engine.evaluate("0.005 USD to EUR", currencyRates: rates)?.copyText == "0,005 EUR")
+  }
+
   @Test("Disabled or unavailable currency conversion stays silent")
   func testUnavailableCurrency() {
     #expect(engine.evaluate("100 USD to EUR", currencyRates: nil) == nil)

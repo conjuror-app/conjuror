@@ -84,8 +84,12 @@ struct CalculatorRelativeDateEvaluator {
     default: break
     }
 
-    let hasMinus = expression.utf8.contains(UInt8(ascii: "-"))
-    guard hasMinus || expression.utf8.contains(UInt8(ascii: "+")) else { return nil }
+    // The hyphen in a conversion arrow is not a subtraction operator.
+    let bytes = expression.utf8
+    let hasMinus = bytes.indices.contains { i in
+      bytes[i] == UInt8(ascii: "-") && bytes[bytes.index(after: i)...].first != UInt8(ascii: ">")
+    }
+    guard hasMinus || bytes.contains(UInt8(ascii: "+")) else { return nil }
 
     if let result = offsetDate(expression) { return result }
     return hasMinus ? difference(expression) : nil

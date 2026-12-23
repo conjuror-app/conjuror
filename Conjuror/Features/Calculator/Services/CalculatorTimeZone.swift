@@ -121,23 +121,25 @@ struct CalculatorTimeZoneEvaluator {
   }
 
   private func parseTime(_ text: String) -> ParsedTime? {
-    guard let match = text.wholeMatch(of: patterns.clockTime),
-      let hour = Int(match.1), let minute = Int(match.2 ?? "0"), minute < 60
-    else { return nil }
-
-    if let suffix = match.3 {
-      guard (1...12).contains(hour) else { return nil }
-      let meridiem = suffix.lowercased()
-      let normalizedHour = (hour % 12) + (meridiem == "pm" ? 12 : 0)
-
-      return ParsedTime(hour: normalizedHour, minute: minute, usesTwelveHourClock: true)
+    guard text.utf8.allSatisfy({ $0 < 128 }) else {
+      guard let match = text.wholeMatch(of: patterns.clockTime) else { return nil }
+      return ParsedTime(hour: match.1, minute: match.2, suffix: match.3)
     }
 
-    guard (0...23).contains(hour) else {
-      return nil
+    var clock = text[...]
+    let suffix = clock.suffix(2).lowercased()
+    let hasPeriod = suffix == "am" || suffix == "pm"
+    if hasPeriod { clock = clock.dropLast(2) }
+    while clock.last?.isWhitespace == true { clock = clock.dropLast() }
+
+    let fields = clock.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+    let minute = fields.count == 2 ? fields[1] : nil
+    guard (1...2).contains(fields[0].count), fields[0].allSatisfy(\.isNumber) else { return nil }
+    if let minute {
+      guard minute.count == 2, minute.allSatisfy(\.isNumber) else { return nil }
     }
 
-    return ParsedTime(hour: hour, minute: minute, usesTwelveHourClock: false)
+    return ParsedTime(hour: fields[0], minute: minute, suffix: hasPeriod ? suffix[...] : nil)
   }
 
   private func timeZone(abbreviated text: String) -> TimeZone? {
@@ -177,19 +179,18 @@ struct CalculatorTimeZoneEvaluator {
     in timeZone: TimeZone,
     usesTwelveHourClock: Bool
   ) -> String {
-    let pattern: Date.FormatString =
-      usesTwelveHourClock
-      ? "\(hour: .defaultDigits(clock: .twelveHour, hourCycle: .oneBased)):\(minute: .twoDigits) \(dayPeriod: .standard(.abbreviated))"
-      : "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)"
-    let text = date.formatted(
-      .verbatim(
-        pattern,
-        locale: Locale(identifier: "en_US_POSIX"),
-        timeZone: timeZone,
-        calendar: Calendar(identifier: .gregorian)
-      )
-    )
-    return usesTwelveHourClock ? text.lowercased() : text
+    let seconds = Int(floor(date.timeIntervalSince1970)) + timeZone.secondsFromGMT(for: date)
+    // Normalize negative remainders for dates before the Unix epoch.
+    let secondsOfDay = seconds % 86_400
+    let minutes = (secondsOfDay < 0 ? secondsOfDay + 86_400 : secondsOfDay) / 60
+    let hour = minutes / 60
+    let minute = minutes % 60
+    let minuteText = minute < 10 ? "0" + String(minute) : String(minute)
+    if usesTwelveHourClock {
+      let displayHour = hour % 12 == 0 ? 12 : hour % 12
+      return "\(displayHour):\(minuteText) " + (hour < 12 ? "am" : "pm")
+    }
+    return (hour < 10 ? "0" : "") + String(hour) + ":" + minuteText
   }
 }
 
@@ -205,5 +206,18 @@ private extension CalculatorTimeZoneEvaluator {
     let hour: Int
     let minute: Int
     let usesTwelveHourClock: Bool
+
+    init?(hour: Substring, minute: Substring?, suffix: Substring?) {
+      guard let hour = Int(hour), let minute = Int(minute ?? "0"), minute < 60 else { return nil }
+      if let suffix {
+        guard (1...12).contains(hour) else { return nil }
+        self.hour = hour % 12 + (suffix.lowercased() == "pm" ? 12 : 0)
+      } else {
+        guard (0...23).contains(hour) else { return nil }
+        self.hour = hour
+      }
+      self.minute = minute
+      usesTwelveHourClock = suffix != nil
+    }
   }
 }

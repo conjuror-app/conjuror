@@ -222,7 +222,9 @@ final class CalculatorNumberFormatter {
     if magnitude < 1e-9 {
       text = String(format: "%.*f", locale: locale, fractionDigits, 0.0)
     } else if magnitude >= minorUnit {
-      text = String(format: "%.*f", locale: locale, fractionDigits, normalizedValue)
+      text = normalizedValue.formatted(
+        .number.precision(.fractionLength(fractionDigits)).grouping(.never).locale(locale)
+      )
     } else {
       let decimalPlaces = max(fractionDigits, 3 - Int(floor(log10(magnitude))))
       var formatted = String(
