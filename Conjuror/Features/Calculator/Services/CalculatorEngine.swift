@@ -184,12 +184,19 @@ final class CalculatorNumberFormatter {
 
   func number(_ value: Double) -> FormattedNumber {
     let normalizedValue = value == 0 ? 0 : value
+    let magnitude = Swift.abs(normalizedValue)
     let text =
       if normalizedValue.rounded() == normalizedValue,
-        Swift.abs(normalizedValue) <= Self.maximumExactInteger
+        magnitude <= Self.maximumExactInteger
       {
         Int64(normalizedValue).formatted(.number.grouping(.never).locale(locale))
+      } else if magnitude >= 0.0001 && magnitude < 1e9 {
+        normalizedValue.formatted(
+          .number.precision(.significantDigits(1...Self.maximumSignificantDigits)).grouping(.never)
+            .locale(locale)
+        )
       } else {
+        // Preserve the existing %g exponent and rounding conventions at the extremes.
         String(
           format: "%.*g",
           locale: locale,
@@ -257,13 +264,14 @@ final class CalculatorNumberFormatter {
   }
 
   private func grouped(_ text: String) -> String {
-    guard !text.contains("e"), !text.contains("E") else {
+    guard text.utf8.count > 3, !text.contains("e"), !text.contains("E") else {
       return text
     }
 
     let groupingSeparator = groupingSeparator ?? ","
     let sign = text.hasPrefix("-") ? "-" : ""
     let unsigned = sign.isEmpty ? text : String(text.dropFirst())
+    if unsigned.prefix(4).contains(decimalSeparator) { return text }
     let parts = unsigned.components(separatedBy: decimalSeparator)
     let integer = parts[0]
 

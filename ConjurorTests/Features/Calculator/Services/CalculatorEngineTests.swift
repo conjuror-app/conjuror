@@ -102,6 +102,25 @@ struct CalculatorEngineTests {
     #expect(result?.copyText == "0.6666666667")
   }
 
+  @Test("Decimal rounding and scientific notation preserve precision at the boundaries")
+  func testDecimalBoundaries() {
+    #expect(evaluate("1e-5") == "1E-05")
+    #expect(evaluate("1e-4") == "0.0001")
+    #expect(evaluate("1.2345678905 + 0") == "1.23456789")
+    #expect(evaluate("1.2345678915 + 0") == "1.234567892")
+    #expect(evaluate("999999999.95 + 0") == "1000000000")
+    #expect(evaluate("1000000000.25 + 0") == "1000000000")
+  }
+
+  @Test("Decimal grouping starts at four integer digits")
+  func testDecimalGroupingThreshold() {
+    let german = CalculatorEngine(locale: Locale(identifier: "de_DE"))
+    #expect(german.evaluate("0 - 999.5")?.display == "-999,5")
+    let result = german.evaluate("0 - 1000.5")
+    #expect(result?.display == "-1.000,5")
+    #expect(result?.copyText == "-1000,5")
+  }
+
   func evaluate(_ expression: String) -> String? {
     engine.evaluate(expression)?.copyText
   }
