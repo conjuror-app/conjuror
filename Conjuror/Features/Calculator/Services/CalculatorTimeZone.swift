@@ -177,13 +177,19 @@ struct CalculatorTimeZoneEvaluator {
     in timeZone: TimeZone,
     usesTwelveHourClock: Bool
   ) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = timeZone
-    formatter.dateFormat = usesTwelveHourClock ? "h:mm a" : "HH:mm"
-    let value = formatter.string(from: date)
-
-    return usesTwelveHourClock ? value.lowercased() : value
+    let pattern: Date.FormatString =
+      usesTwelveHourClock
+      ? "\(hour: .defaultDigits(clock: .twelveHour, hourCycle: .oneBased)):\(minute: .twoDigits) \(dayPeriod: .standard(.abbreviated))"
+      : "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)"
+    let text = date.formatted(
+      .verbatim(
+        pattern,
+        locale: Locale(identifier: "en_US_POSIX"),
+        timeZone: timeZone,
+        calendar: Calendar(identifier: .gregorian)
+      )
+    )
+    return usesTwelveHourClock ? text.lowercased() : text
   }
 }
 

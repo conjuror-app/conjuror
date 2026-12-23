@@ -1,6 +1,7 @@
 import Foundation
 
 struct CalculatorEngine {
+  private let formatters: CalculatorDateFormatters
   private let patterns = CalculatorPatterns()
   private let locale: Locale
   private let currentDate: () -> Date
@@ -13,6 +14,7 @@ struct CalculatorEngine {
     currentDate: @escaping () -> Date = { Date() },
     currentTimeZone: @escaping () -> TimeZone = { .autoupdatingCurrent }
   ) {
+    self.formatters = CalculatorDateFormatters(locale: locale)
     self.locale = locale
     self.currentDate = currentDate
     self.currentTimeZone = currentTimeZone
@@ -33,6 +35,7 @@ struct CalculatorEngine {
     let timeZone = currentTimeZone()
     let evaluators: [(String) -> CalculatorResult?] = [
       CalculatorRelativeDateEvaluator(
+        formatters: formatters,
         patterns: patterns,
         currentDate: now,
         timeZone: timeZone,
