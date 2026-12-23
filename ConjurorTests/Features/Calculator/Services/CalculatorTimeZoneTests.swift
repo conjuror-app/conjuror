@@ -88,6 +88,18 @@ extension CalculatorEngineTests {
     #expect(engine.evaluate("9am GMT -> PDT")?.copyText == "2:00 am PDT")
   }
 
+  @Test("Clock formatting preserves midnight, noon and leading zeros")
+  func testClockFormatting() {
+    let engine = timeZoneEngine(currentTimeZone: TimeZone(secondsFromGMT: 0)!)
+
+    let midnight = engine.evaluate("12:05 am UTC in NZST")
+    #expect(midnight?.sourceDisplay == "12:05 am")
+    #expect(midnight?.copyText == "12:05 pm NZST")
+    #expect(engine.evaluate("12:05 pm NZST in UTC")?.copyText == "12:05 am UTC")
+    #expect(engine.evaluate("00:05 UTC in JST")?.copyText == "09:05 JST")
+    #expect(engine.evaluate("23:05 GMT in BST")?.copyText == "00:05 BST")
+  }
+
   @Test("Invalid time-zone input stays silent")
   func testInvalidTimeZoneInputStaysSilent() {
     #expect(engine.evaluate("25:00 GMT in EST") == nil)

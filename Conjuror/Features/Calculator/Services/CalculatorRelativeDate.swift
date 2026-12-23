@@ -46,6 +46,7 @@ struct CalculatorRelativeDateEvaluator {
     isoDateFormat, "d MMM", "d MMMM", "MMM d", "MMMM d",
   ]
 
+  private let formatters: CalculatorDateFormatters
   private let patterns: CalculatorPatterns
   private let currentDate: Date
   private let timeZone: TimeZone
@@ -53,11 +54,13 @@ struct CalculatorRelativeDateEvaluator {
   private let calendar: Calendar
 
   init(
+    formatters: CalculatorDateFormatters,
     patterns: CalculatorPatterns,
     currentDate: Date,
     timeZone: TimeZone,
     locale: Locale
   ) {
+    self.formatters = formatters
     self.patterns = patterns
     self.currentDate = currentDate
     self.timeZone = timeZone
@@ -150,12 +153,7 @@ struct CalculatorRelativeDateEvaluator {
       return nil
     }
 
-    let formatter = DateFormatter()
-    formatter.locale = locale
-    formatter.timeZone = timeZone
-    formatter.dateStyle = .medium
-
-    formatter.timeStyle =
+    let style: DateFormatter.Style =
       switch unit {
       case .second: .medium
       case .minute, .hour: .short
@@ -163,7 +161,7 @@ struct CalculatorRelativeDateEvaluator {
         operand.includesTime || date != calendar.startOfDay(for: date) ? .short : .none
       }
 
-    let formattedDate = formatter.string(from: date)
+    let formattedDate = formatters.string(from: date, timeStyle: style, timeZone: timeZone)
 
     return CalculatorResult(
       expression: expression,
@@ -190,19 +188,10 @@ struct CalculatorRelativeDateEvaluator {
         return nil
       }
 
-      var gregorian = Calendar(identifier: .gregorian)
-      gregorian.timeZone = timeZone
-      let formatter = DateFormatter()
-      formatter.locale = Locale(identifier: "en_US_POSIX")
-      formatter.calendar = gregorian
-      formatter.timeZone = timeZone
-      formatter.isLenient = false
-      formatter.defaultDate = today
-
       let formats = isISODate ? [Self.isoDateFormat] : Self.dateFormats
       for format in formats {
-        formatter.dateFormat = format
-        if let date = formatter.date(from: text) {
+        if let date = formatters.date(from: text, format: format, timeZone: timeZone, today: today)
+        {
           return Operand(date: date, includesTime: false)
         }
       }
@@ -244,5 +233,68 @@ struct CalculatorRelativeDateEvaluator {
 
       return end.date.timeIntervalSince(start.date) / secondsPerUnit
     }
+  }
+}
+
+// Each engine has a fixed locale. Retain only the current zone's formatters
+// and refresh the default date for inputs without a year at local midnight.
+final class CalculatorDateFormatters {
+  private let locale: Locale
+  private let lock = NSLock()
+  private var zoneIdentifier: String?
+  private var defaultDate: Date?
+  private var parsers: [String: DateFormatter] = [:]
+  private var displays: [DateFormatter.Style: DateFormatter] = [:]
+
+  init(locale: Locale) {
+    self.locale = locale
+  }
+
+  func string(from date: Date, timeStyle: DateFormatter.Style, timeZone: TimeZone) -> String {
+    let formatter = lock.withLock {
+      refreshZone(timeZone)
+      if let cached = displays[timeStyle] { return cached }
+
+      let formatter = DateFormatter()
+      formatter.locale = locale
+      formatter.timeZone = timeZone
+      formatter.dateStyle = .medium
+      formatter.timeStyle = timeStyle
+      displays[timeStyle] = formatter
+      return formatter
+    }
+    return formatter.string(from: date)
+  }
+
+  func date(from text: String, format: String, timeZone: TimeZone, today: Date) -> Date? {
+    let formatter = lock.withLock {
+      refreshZone(timeZone)
+      if defaultDate != today {
+        parsers.removeAll()
+        defaultDate = today
+      }
+      if let cached = parsers[format] { return cached }
+
+      var gregorian = Calendar(identifier: .gregorian)
+      gregorian.timeZone = timeZone
+      let formatter = DateFormatter()
+      formatter.locale = Locale(identifier: "en_US_POSIX")
+      formatter.calendar = gregorian
+      formatter.timeZone = timeZone
+      formatter.isLenient = false
+      formatter.defaultDate = today
+      formatter.dateFormat = format
+      parsers[format] = formatter
+      return formatter
+    }
+    return formatter.date(from: text)
+  }
+
+  private func refreshZone(_ timeZone: TimeZone) {
+    // Snapshot the identifier because an autoupdating time zone can change in place.
+    guard zoneIdentifier != timeZone.identifier else { return }
+    zoneIdentifier = timeZone.identifier
+    parsers.removeAll()
+    displays.removeAll()
   }
 }

@@ -104,6 +104,31 @@ extension CalculatorEngineTests {
     #expect(evaluate("1 gallon -> liters") == "3.785411784 L")
   }
 
+  @Test("Cached date formats follow local year, time zone and time style changes")
+  func testDateFormatterContextChanges() {
+    let iso = ISO8601DateFormatter()
+    var now = iso.date(from: "2024-12-31T23:30:00Z")!
+    var zone = TimeZone(secondsFromGMT: 0)!
+    let engine = CalculatorEngine(
+      locale: Locale(identifier: "en_US_POSIX"),
+      currentDate: { now },
+      currentTimeZone: { zone }
+    )
+
+    #expect(engine.evaluate("Aug 1 + 1 day")?.copyText == "Aug 2, 2024")
+    #expect(engine.evaluate("now + 1 hour")?.copyText == "Jan 1, 2025 at 12:30 AM")
+    #expect(engine.evaluate("now + 1 second")?.copyText == "Dec 31, 2024 at 11:30:01 PM")
+
+    now = iso.date(from: "2025-01-01T00:30:00Z")!
+    #expect(engine.evaluate("Aug 1 + 1 day")?.copyText == "Aug 2, 2025")
+    #expect(engine.evaluate("now + 1 hour")?.copyText == "Jan 1, 2025 at 1:30 AM")
+
+    zone = TimeZone(identifier: "America/New_York")!
+    #expect(engine.evaluate("Aug 1 + 1 day")?.copyText == "Aug 2, 2024")
+    #expect(engine.evaluate("now + 1 hour")?.copyText == "Dec 31, 2024 at 8:30 PM")
+    #expect(engine.evaluate("now + 1 second")?.copyText == "Dec 31, 2024 at 7:30:01 PM")
+  }
+
   @Test("Whole days use calendar arithmetic across daylight saving time")
   func testDaylightSavingDates() {
     let engine = relativeDateEngine(
