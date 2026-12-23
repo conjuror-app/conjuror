@@ -3,8 +3,8 @@ import Foundation
 struct CalculatorQuantityEvaluator {
   let numbers: CalculatorNumberFormatter
 
-  func evaluate(_ expression: String) -> CalculatorResult? {
-    guard let tokens = CalculatorQuantityLexer.tokenize(expression) else {
+  func evaluate(_ expression: String, canonical: String) -> CalculatorResult? {
+    guard let tokens = CalculatorQuantityLexer.tokenize(canonical) else {
       return nil
     }
 

@@ -29,6 +29,9 @@ extension CalculatorEngineTests {
     #expect(chained?.copyText == "21000.00 USD")
     #expect(chained?.sourceDisplay == "10,500")
     #expect(chained?.targetBadge == "USD")
+    let arrows = engine.evaluate(" 2+3->GBP→USD ", currencyRates: rates)
+    #expect(arrows?.expression == "2+3->GBP→USD")
+    #expect(arrows?.copyText == "10.00 USD")
     #expect(
       engine.evaluate("500*21 in GBP to EUR", currencyRates: rates)?.copyText == "16800.00 EUR"
     )
