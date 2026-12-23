@@ -39,9 +39,11 @@ struct CalculatorRelativeDateEvaluator {
     let includesTime: Bool
   }
 
+  private static let isoDateFormat = "yyyy-MM-dd"
+  // Foundation also accepts some named months with yyyy-MM-dd, such as "2024 Jan. 01".
   private static let dateFormats = [
     "d MMM yyyy", "d MMMM yyyy", "MMM d yyyy", "MMMM d yyyy", "MMM d, yyyy", "MMMM d, yyyy",
-    "yyyy-MM-dd", "d MMM", "d MMMM", "MMM d", "MMMM d",
+    isoDateFormat, "d MMM", "d MMMM", "MMM d", "MMMM d",
   ]
 
   private let patterns: CalculatorPatterns
@@ -183,8 +185,8 @@ struct CalculatorRelativeDateEvaluator {
       return calendar.date(byAdding: .day, value: text == "tomorrow" ? 1 : -1, to: today)
         .map { Operand(date: $0, includesTime: false) }
     default:
-      guard text.contains(where: \.isLetter) || text.wholeMatch(of: patterns.isoDate) != nil
-      else {
+      let isISODate = text.wholeMatch(of: patterns.isoDate) != nil
+      guard isISODate || text.contains(patterns.monthPrefix) else {
         return nil
       }
 
@@ -197,13 +199,14 @@ struct CalculatorRelativeDateEvaluator {
       formatter.isLenient = false
       formatter.defaultDate = today
 
-      return Self.dateFormats.lazy.compactMap { format in
+      let formats = isISODate ? [Self.isoDateFormat] : Self.dateFormats
+      for format in formats {
         formatter.dateFormat = format
-
-        return formatter.date(from: text)
+        if let date = formatter.date(from: text) {
+          return Operand(date: date, includesTime: false)
+        }
       }
-      .first
-      .map { Operand(date: $0, includesTime: false) }
+      return nil
     }
   }
 

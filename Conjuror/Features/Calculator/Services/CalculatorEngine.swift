@@ -109,6 +109,7 @@ final class CalculatorPatterns {
     /(?i)(.+?)\s*([+-])\s*(\d+(?:\.\d+)?|\.\d+)\s*(second|minute|hour|day|week|month|year)s?/
   let dateDifference =
     /(?i)(.+?)\s*-\s*(.+?)(?:\s+(?:in|to)\s+(second|minute|hour|day|week|month|year)s?)?/
+  let monthPrefix = /jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/
   let isoDate = /\d{4}-\d{2}-\d{2}/
   let clockTime = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/.ignoresCase()
   private let connector = #/ (?:to|in) /#.ignoresCase()
