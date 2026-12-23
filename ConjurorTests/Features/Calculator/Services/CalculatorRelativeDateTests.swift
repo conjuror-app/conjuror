@@ -94,9 +94,23 @@ extension CalculatorEngineTests {
 
     #expect(engine.evaluate("2024-02-28 + 1 day")?.copyText == "Feb 29, 2024")
     #expect(engine.evaluate("2023-02-29 + 1 day") == nil)
+    #expect(engine.evaluate("31 apr 2024 + 1 day") == nil)
+    #expect(engine.evaluate("Feb 29, 1900 + 1 day") == nil)
+    #expect(engine.evaluate("29 FEB 2000 + 1 day")?.copyText == "Mar 1, 2000")
     #expect(engine.evaluate("2024 Jan. 01 + 1 day")?.copyText == "Jan 2, 2024")
     #expect(engine.evaluate("1 SEPTEMBER 2024 + 1 day")?.copyText == "Sep 2, 2024")
     #expect(engine.evaluate("Mar 1, 2024 - 2024-02-29")?.copyText == "1 day")
+  }
+
+  @Test("Repeated midnight uses the later occurrence in Havana")
+  func testRepeatedMidnight() {
+    let engine = relativeDateEngine(
+      currentDate: "1999-10-31T07:00:00Z",
+      timeZone: TimeZone(identifier: "America/Havana")!
+    )
+
+    #expect(engine.evaluate("now - 31 oct 1999 in hours")?.copyText == "2 hours")
+    #expect(engine.evaluate("now - 1999-10-31 in hours")?.copyText == "2 hours")
   }
 
   @Test("Hyphens in non-date expressions still reach the other evaluators")

@@ -39,6 +39,11 @@ struct CalculatorRelativeDateEvaluator {
     let includesTime: Bool
   }
 
+  private static let monthNumbers = [
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9,
+    "oct": 10, "nov": 11, "dec": 12,
+  ]
+
   private static let isoDateFormat = "yyyy-MM-dd"
   // Foundation also accepts some named months with yyyy-MM-dd, such as "2024 Jan. 01".
   private static let dateFormats = [
@@ -179,6 +184,53 @@ struct CalculatorRelativeDateEvaluator {
     )
   }
 
+  // Only handle unambiguous, fully specified dates here. Other spellings and
+  // dates without a year still use the existing DateFormatter rules.
+  private static func explicitComponents(_ text: String) -> DateComponents? {
+    if text.utf8.count == 10, text.utf8.contains(UInt8(ascii: "-")) {
+      let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+      guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+        !text.contains("+"),
+        let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2])
+      else { return nil }
+      return DateComponents(year: year, month: month, day: day, hour: 0)
+    }
+
+    let parts = text.split(separator: " ", omittingEmptySubsequences: false)
+    guard parts.count == 3, parts[2].count == 4, let year = Int(parts[2]) else { return nil }
+
+    let dayText: Substring
+    let monthText: Substring
+    if parts[1].last == "," {
+      monthText = parts[0]
+      dayText = parts[1].dropLast()
+    } else {
+      dayText = parts[0]
+      monthText = parts[1]
+    }
+    guard (1...2).contains(dayText.count), dayText.first != "+",
+      let day = Int(dayText), let month = monthNumbers[String(monthText)]
+    else { return nil }
+    return DateComponents(year: year, month: month, day: day, hour: 0)
+  }
+
+  private func explicitDate(_ text: String) -> Date? {
+    guard let fields = Self.explicitComponents(text), let year = fields.year, year >= 1900
+    else { return nil }
+
+    var gregorian = Calendar(identifier: .gregorian)
+    gregorian.timeZone = timeZone
+    // Calendar normalizes invalid dates such as February 30. Require a round trip.
+    guard let date = gregorian.date(from: fields),
+      gregorian.dateComponents([.year, .month, .day, .hour], from: date) == fields
+    else { return nil }
+
+    // Calendar and DateFormatter can choose different occurrences of a repeated midnight.
+    let before = timeZone.secondsFromGMT(for: date.addingTimeInterval(-86_400))
+    let after = timeZone.secondsFromGMT(for: date.addingTimeInterval(86_400))
+    return before == after ? date : nil
+  }
+
   private func operand(from text: Substring) -> Operand? {
     let text = text.trimmingCharacters(in: .whitespaces).lowercased()
     let today = calendar.startOfDay(for: currentDate)
@@ -192,6 +244,7 @@ struct CalculatorRelativeDateEvaluator {
       return calendar.date(byAdding: .day, value: text == "tomorrow" ? 1 : -1, to: today)
         .map { Operand(date: $0, includesTime: false) }
     default:
+      if let date = explicitDate(text) { return Operand(date: date, includesTime: false) }
       let isISODate = text.wholeMatch(of: patterns.isoDate) != nil
       guard isISODate || text.contains(patterns.monthPrefix) else {
         return nil
