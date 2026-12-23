@@ -2,7 +2,7 @@ import Foundation
 
 struct CalculatorCurrencyEvaluator {
   let patterns: CalculatorPatterns
-  let locale: Locale
+  let numbers: CalculatorNumberFormatter
   let localeCurrencyCode: String?
   let rates: CurrencyRates?
 
@@ -18,29 +18,15 @@ struct CalculatorCurrencyEvaluator {
       return nil
     }
 
-    let formatter = CalculatorNumberFormatter(locale: locale)
-
-    let sourceDisplay = formatter.string(from: conversion.amount, usesGroupingSeparator: true)
-    guard
-      let display = formatter.currencyString(
-        from: value,
-        currencyCode: conversion.targetCode,
-        usesGroupingSeparator: true
-      ),
-      let copyValue = formatter.currencyString(
-        from: value,
-        currencyCode: conversion.targetCode,
-        usesGroupingSeparator: false
-      )
-    else {
+    guard let result = numbers.currency(value, code: conversion.targetCode) else {
       return nil
     }
 
     return CalculatorResult(
       expression: expression,
-      display: display,
-      copyText: copyValue + " " + conversion.targetCode,
-      sourceDisplay: sourceDisplay,
+      display: result.display,
+      copyText: result.copyText + " " + conversion.targetCode,
+      sourceDisplay: numbers.number(conversion.amount).display,
       targetBadge: conversion.targetCode
     )
   }
