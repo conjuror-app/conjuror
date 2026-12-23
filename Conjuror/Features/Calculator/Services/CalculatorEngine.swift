@@ -1,6 +1,7 @@
 import Foundation
 
 struct CalculatorEngine {
+  private let patterns = CalculatorPatterns()
   private let locale: Locale
   private let currentDate: () -> Date
   private let currentTimeZone: () -> TimeZone
@@ -32,15 +33,18 @@ struct CalculatorEngine {
     let timeZone = currentTimeZone()
     let evaluators: [(String) -> CalculatorResult?] = [
       CalculatorRelativeDateEvaluator(
+        patterns: patterns,
         currentDate: now,
         timeZone: timeZone,
         locale: locale
       ).evaluate,
       CalculatorTimeZoneEvaluator(
+        patterns: patterns,
         currentDate: now,
         currentTimeZone: timeZone
       ).evaluate,
       CalculatorCurrencyEvaluator(
+        patterns: patterns,
         locale: locale,
         localeCurrencyCode: localeCurrencyCode,
         rates: currencyRates
@@ -49,8 +53,10 @@ struct CalculatorEngine {
       CalculatorQuantityEvaluator(locale: locale).evaluate,
     ]
 
-    if let specializedResult = evaluators.lazy.compactMap({ $0(trimmedExpression) }).first {
-      return specializedResult
+    for evaluator in evaluators {
+      if let result = evaluator(trimmedExpression) {
+        return result
+      }
     }
 
     guard let tokens = CalculatorLexer.tokenize(trimmedExpression) else {
@@ -93,19 +99,32 @@ enum CalculatorInput {
       .replacingOccurrences(of: "->", with: " to ")
     return lowercased ? normalized.lowercased() : normalized
   }
+}
 
-  static func splitConversion(_ expression: String) -> (source: String, target: String?) {
-    let normalized = normalizeConversion(expression)
+// Regex values are reused within an engine without sharing non-Sendable state globally.
+final class CalculatorPatterns {
+  let durationFromNow =
+    /(?i)(\d+(?:\.\d+)?|\.\d+)\s+(second|minute|hour|day|week|month|year)s?\s+(from\s+now|ago)/
+  let dateOffset =
+    /(?i)(.+?)\s*([+-])\s*(\d+(?:\.\d+)?|\.\d+)\s*(second|minute|hour|day|week|month|year)s?/
+  let dateDifference =
+    /(?i)(.+?)\s*-\s*(.+?)(?:\s+(?:in|to)\s+(second|minute|hour|day|week|month|year)s?)?/
+  let isoDate = /\d{4}-\d{2}-\d{2}/
+  let clockTime = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/.ignoresCase()
+  private let connector = #/ (?:to|in) /#.ignoresCase()
+
+  func splitConversion(_ expression: String) -> (source: String, target: String?) {
+    let normalized = CalculatorInput.normalizeConversion(expression)
 
     guard
-      let connector = normalized.firstMatch(of: #/ (?:to|in) /#.ignoresCase())?.range
+      let range = normalized.firstMatch(of: connector)?.range
     else {
       return (normalized, nil)
     }
 
     return (
-      normalized[..<connector.lowerBound].trimmingCharacters(in: .whitespaces),
-      normalized[connector.upperBound...].trimmingCharacters(in: .whitespaces)
+      normalized[..<range.lowerBound].trimmingCharacters(in: .whitespaces),
+      normalized[range.upperBound...].trimmingCharacters(in: .whitespaces)
     )
   }
 }

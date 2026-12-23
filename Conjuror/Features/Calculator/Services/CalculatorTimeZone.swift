@@ -37,6 +37,7 @@ struct CalculatorTimeZoneEvaluator {
     "BRST": -7_200,
   ]
 
+  let patterns: CalculatorPatterns
   let currentDate: Date
   let currentTimeZone: TimeZone
 
@@ -72,7 +73,7 @@ struct CalculatorTimeZoneEvaluator {
   }
 
   private func parse(_ expression: String) -> Conversion? {
-    let (left, targetName) = CalculatorInput.splitConversion(expression)
+    let (left, targetName) = patterns.splitConversion(expression)
 
     let targetTimeZone: TimeZone
     let targetAbbreviation: String?
@@ -120,8 +121,7 @@ struct CalculatorTimeZoneEvaluator {
   }
 
   private func parseTime(_ text: String) -> ParsedTime? {
-    let pattern = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/.ignoresCase()
-    guard let match = text.wholeMatch(of: pattern),
+    guard let match = text.wholeMatch(of: patterns.clockTime),
       let hour = Int(match.1), let minute = Int(match.2 ?? "0"), minute < 60
     else { return nil }
 

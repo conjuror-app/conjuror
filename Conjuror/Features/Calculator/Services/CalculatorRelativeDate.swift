@@ -44,16 +44,19 @@ struct CalculatorRelativeDateEvaluator {
     "yyyy-MM-dd", "d MMM", "d MMMM", "MMM d", "MMMM d",
   ]
 
+  private let patterns: CalculatorPatterns
   private let currentDate: Date
   private let timeZone: TimeZone
   private let locale: Locale
   private let calendar: Calendar
 
   init(
+    patterns: CalculatorPatterns,
     currentDate: Date,
     timeZone: TimeZone,
     locale: Locale
   ) {
+    self.patterns = patterns
     self.currentDate = currentDate
     self.timeZone = timeZone
     self.locale = locale
@@ -69,10 +72,7 @@ struct CalculatorRelativeDateEvaluator {
 
   private func durationFromNow(_ expression: String) -> CalculatorResult? {
     guard
-      let match = expression.wholeMatch(
-        of:
-          /(?i)(\d+(?:\.\d+)?|\.\d+)\s+(second|minute|hour|day|week|month|year)s?\s+(from\s+now|ago)/
-      )
+      let match = expression.wholeMatch(of: patterns.durationFromNow)
     else {
       return nil
     }
@@ -88,10 +88,7 @@ struct CalculatorRelativeDateEvaluator {
 
   private func offsetDate(_ expression: String) -> CalculatorResult? {
     guard
-      let match = expression.wholeMatch(
-        of:
-          /(?i)(.+?)\s*([+-])\s*(\d+(?:\.\d+)?|\.\d+)\s*(second|minute|hour|day|week|month|year)s?/
-      ),
+      let match = expression.wholeMatch(of: patterns.dateOffset),
       let operand = operand(from: match.1)
     else {
       return nil
@@ -108,10 +105,7 @@ struct CalculatorRelativeDateEvaluator {
 
   private func difference(_ expression: String) -> CalculatorResult? {
     guard
-      let match = expression.wholeMatch(
-        of:
-          /(?i)(.+?)\s*-\s*(.+?)(?:\s+(?:in|to)\s+(second|minute|hour|day|week|month|year)s?)?/
-      ),
+      let match = expression.wholeMatch(of: patterns.dateDifference),
       let end = operand(from: match.1),
       let start = operand(from: match.2)
     else {
@@ -189,7 +183,7 @@ struct CalculatorRelativeDateEvaluator {
       return calendar.date(byAdding: .day, value: text == "tomorrow" ? 1 : -1, to: today)
         .map { Operand(date: $0, includesTime: false) }
     default:
-      guard text.contains(where: \.isLetter) || text.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil
+      guard text.contains(where: \.isLetter) || text.wholeMatch(of: patterns.isoDate) != nil
       else {
         return nil
       }
