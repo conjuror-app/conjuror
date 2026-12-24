@@ -148,4 +148,22 @@ extension LauncherStoreTests {
     store.openSelectedResult()
     #expect(paster.insertedTexts == ["👋🏼"])
   }
+
+  @Test("Direct skin-toned emoji glyph lookup preserves the exact glyph")
+  func testDirectSkinTonedGlyphLookup() {
+    let store = makeStore()
+    store.updateQuery(":👋🏽")
+
+    #expect(store.displayedEmoji.map(\.value) == ["👋🏽"])
+  }
+
+  @Test("Skin-tone cycling keeps displayed emoji IDs unique")
+  func testSkinToneCyclingMaintainsUniqueIDs() {
+    let store = makeStore()
+    store.updateQuery(":waving hand skin tone")
+    store.cycleSelectedEmojiSkinTone()
+
+    let ids = store.displayedEmoji.map(\.id)
+    #expect(Set(ids).count == ids.count)
+  }
 }

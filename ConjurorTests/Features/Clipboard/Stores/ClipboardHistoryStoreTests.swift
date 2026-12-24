@@ -160,6 +160,134 @@ struct ClipboardHistoryStoreTests {
     #expect(second.ocrText == "Hello from screenshot")
   }
 
+  @Test("Migration preserves legacy JSON when destination cannot be written")
+  func testMigrationPreservesLegacyOnFailure() throws {
+    let root = temporaryDirectoryURL()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+    let legacyURL = root.appendingPathComponent("clipboard-history.json")
+    let blockedDestination = root.appendingPathComponent("clipboard")
+    try Data("blocking file".utf8).write(to: blockedDestination)
+    let legacyJSON = """
+      [
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "text": "must not be lost",
+          "source": null,
+          "lastCopiedAt": 100
+        }
+      ]
+      """
+    try Data(legacyJSON.utf8).write(to: legacyURL)
+
+    let store = ClipboardHistoryStore(directoryURL: blockedDestination, legacyFileURL: legacyURL)
+    #expect(store.items.isEmpty)
+    #expect(FileManager.default.fileExists(atPath: legacyURL.path))
+  }
+
+  @Test("Migration resumes after partial progress and deletes legacy file only once complete")
+  func testPartialMigrationRecovery() throws {
+    let root = temporaryDirectoryURL()
+    defer { try? FileManager.default.removeItem(at: root) }
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+    let directoryURL = root.appendingPathComponent("clipboard", isDirectory: true)
+    let partialStore = ClipboardHistoryStore(directoryURL: directoryURL)
+    _ = try #require(partialStore.record("already migrated", source: nil))
+
+    let legacyURL = root.appendingPathComponent("clipboard-history.json")
+    let legacyJSON = """
+      [
+        {
+          "id": "11111111-1111-1111-1111-111111111111",
+          "text": "already migrated",
+          "source": null,
+          "lastCopiedAt": 100
+        },
+        {
+          "id": "22222222-2222-2222-2222-222222222222",
+          "text": "still pending",
+          "source": null,
+          "lastCopiedAt": 200
+        }
+      ]
+      """
+    try Data(legacyJSON.utf8).write(to: legacyURL)
+
+    let resumed = ClipboardHistoryStore(directoryURL: directoryURL, legacyFileURL: legacyURL)
+    #expect(Set(resumed.items.map(\.text)) == ["already migrated", "still pending"])
+    #expect(!FileManager.default.fileExists(atPath: legacyURL.path))
+  }
+
+  @Test("Missing long-text sidecar fails restoration instead of pasting truncated preview")
+  func testMissingLongTextBlobFailsRestoration() throws {
+    let directoryURL = temporaryDirectoryURL()
+    defer { try? FileManager.default.removeItem(at: directoryURL) }
+
+    let longText = String(repeating: "a", count: 20_000)
+    let store = ClipboardHistoryStore(directoryURL: directoryURL)
+    let item = try #require(store.record(longText, source: nil))
+    let blobURL = directoryURL.appendingPathComponent(item.id).appendingPathComponent("text.txt")
+    try FileManager.default.removeItem(at: blobURL)
+
+    let reloaded = ClipboardHistoryStore(directoryURL: directoryURL)
+    let reloadedItem = try #require(reloaded.items.first)
+    let pasteboard = NSPasteboard(name: .init("dev.tombell.conjuror.test.\(UUID().uuidString)"))
+    defer { pasteboard.releaseGlobally() }
+
+    #expect(reloaded.fullText(for: reloadedItem) == nil)
+    #expect(reloaded.writeToPasteboard(reloadedItem, pasteboard: pasteboard) == nil)
+  }
+
+  @Test("Disk-backed store round-trips RTF, HTML, images, files, and plain text to NSPasteboard")
+  func testPasteboardRoundTripsAfterRestart() throws {
+    let directoryURL = temporaryDirectoryURL()
+    defer { try? FileManager.default.removeItem(at: directoryURL) }
+
+    let rtfData = Data("{\\rtf1\\ansi bold}".utf8)
+    let htmlData = Data("<b>bold</b>".utf8)
+    let pngData = makeTestPNGData()
+    let filePaths = ["/tmp/one.txt", "/tmp/two.txt"]
+
+    let store = ClipboardHistoryStore(directoryURL: directoryURL)
+    let richItem = try #require(
+      store.record(
+        .text("bold", formats: ["public.rtf": rtfData, "public.html": htmlData]),
+        source: nil
+      )
+    )
+    let imageItem = try #require(
+      store.record(.image(formatType: "public.png", data: pngData), source: nil)
+    )
+    let filesItem = try #require(store.record(.files(filePaths), source: nil))
+
+    let reloaded = ClipboardHistoryStore(directoryURL: directoryURL)
+    let pasteboard = NSPasteboard(name: .init("dev.tombell.conjuror.test.\(UUID().uuidString)"))
+    defer { pasteboard.releaseGlobally() }
+
+    let restoredRich = try #require(reloaded.items.first { $0.id == richItem.id })
+    #expect(reloaded.writeToPasteboard(restoredRich, pasteboard: pasteboard) != nil)
+    #expect(pasteboard.string(forType: .string) == "bold")
+    #expect(pasteboard.data(forType: NSPasteboard.PasteboardType("public.rtf")) == rtfData)
+    #expect(pasteboard.data(forType: NSPasteboard.PasteboardType("public.html")) == htmlData)
+
+    #expect(
+      reloaded.writeToPasteboard(restoredRich, plainTextOnly: true, pasteboard: pasteboard) != nil
+    )
+    #expect(pasteboard.string(forType: .string) == "bold")
+    #expect(pasteboard.data(forType: NSPasteboard.PasteboardType("public.rtf")) == nil)
+
+    let restoredImage = try #require(reloaded.items.first { $0.id == imageItem.id })
+    #expect(reloaded.writeToPasteboard(restoredImage, pasteboard: pasteboard) != nil)
+    #expect(pasteboard.data(forType: NSPasteboard.PasteboardType("public.png")) == pngData)
+
+    let restoredFiles = try #require(reloaded.items.first { $0.id == filesItem.id })
+    #expect(reloaded.writeToPasteboard(restoredFiles, pasteboard: pasteboard) != nil)
+    let readURLs = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL]
+    #expect(readURLs?.map(\.standardizedFileURL.path) == filePaths)
+  }
+
   private func temporaryDirectoryURL() -> URL {
     FileManager.default.temporaryDirectory
       .appendingPathComponent(UUID().uuidString, isDirectory: true)

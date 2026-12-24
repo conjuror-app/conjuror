@@ -23,7 +23,13 @@ final class ClipboardMonitor {
     )
   }
 
-  var isPaused = false
+  var isPaused = false {
+    didSet {
+      if oldValue, !isPaused {
+        lastChangeCount = pasteboard.changeCount
+      }
+    }
+  }
 
   private let pasteboard: ClipboardPasteboard
   private let policy = ClipboardCapturePolicy()

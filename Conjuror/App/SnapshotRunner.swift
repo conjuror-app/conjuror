@@ -289,7 +289,10 @@ enum SnapshotRunner {
 
     store.prepareForActivation(mode: .applications)
     store.loadApplications()
-    RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+    let loadDeadline = Date().addingTimeInterval(2)
+    while store.isLoading, Date() < loadDeadline {
+      RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
+    }
 
     switch scene {
     case "collapsed":

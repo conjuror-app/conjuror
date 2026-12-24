@@ -41,6 +41,11 @@ final class ClipboardHistoryStore: ObservableObject {
   private var inMemoryTextPayloads = [String: String]()
   private var inMemoryFormatPayloads = [String: [String: Data]]()
   private var inMemoryImagePayloads = [String: (type: String, data: Data)]()
+  private let previewThumbnailCache: NSCache<NSString, NSData> = {
+    let cache = NSCache<NSString, NSData>()
+    cache.countLimit = 40
+    return cache
+  }()
 
   init(
     directoryURL: URL?,
@@ -118,23 +123,31 @@ final class ClipboardHistoryStore: ObservableObject {
       ocrText: existing?.ocrText ?? ""
     )
 
-    if let longTextValue {
-      inMemoryTextPayloads[id] = longTextValue
-    }
-    if !richFormats.isEmpty {
-      inMemoryFormatPayloads[id] = richFormats
-    }
-    if let imageBlob {
-      inMemoryImagePayloads[id] = imageBlob
+    if directoryURL == nil {
+      if let longTextValue {
+        inMemoryTextPayloads[id] = longTextValue
+      }
+      if !richFormats.isEmpty {
+        inMemoryFormatPayloads[id] = richFormats
+      }
+      if let imageBlob {
+        inMemoryImagePayloads[id] = imageBlob
+      }
+    } else {
+      guard
+        persistEntry(
+          item,
+          longText: longTextValue,
+          richFormats: richFormats,
+          imageBlob: imageBlob,
+          previewPNG: previewPNGData
+        )
+      else { return nil }
     }
 
-    persistEntry(
-      item,
-      longText: longTextValue,
-      richFormats: richFormats,
-      imageBlob: imageBlob,
-      previewPNG: previewPNGData
-    )
+    if let previewPNGData {
+      previewThumbnailCache.setObject(previewPNGData as NSData, forKey: id as NSString)
+    }
 
     var updatedItems = items.filter { $0.id != id }
     updatedItems.insert(item, at: 0)
@@ -168,6 +181,7 @@ final class ClipboardHistoryStore: ObservableObject {
     inMemoryTextPayloads.removeValue(forKey: id)
     inMemoryFormatPayloads.removeValue(forKey: id)
     inMemoryImagePayloads.removeValue(forKey: id)
+    previewThumbnailCache.removeObject(forKey: id as NSString)
     replaceItems(with: items.filter { $0.id != id })
   }
 
@@ -176,6 +190,7 @@ final class ClipboardHistoryStore: ObservableObject {
     inMemoryTextPayloads.removeAll()
     inMemoryFormatPayloads.removeAll()
     inMemoryImagePayloads.removeAll()
+    previewThumbnailCache.removeAllObjects()
 
     guard let directoryURL, FileManager.default.fileExists(atPath: directoryURL.path) else {
       return
@@ -189,25 +204,25 @@ final class ClipboardHistoryStore: ObservableObject {
     replaceItems(with: items)
   }
 
-  func fullText(for item: ClipboardItem) -> String {
+  func fullText(for item: ClipboardItem) -> String? {
     switch item.content {
     case .text(let value, let isLongText, _):
       guard isLongText else { return value }
-      if let cached = inMemoryTextPayloads[item.id] { return cached }
-      if let entryDirectory = entryDirectoryURL(for: item.id),
-        let loaded = try? String(
-          contentsOf: entryDirectory.appendingPathComponent("text.txt"),
-          encoding: .utf8
-        )
-      {
-        return loaded
-      }
-      return value
+      if directoryURL == nil { return inMemoryTextPayloads[item.id] }
+      guard let entryDirectory = entryDirectoryURL(for: item.id) else { return nil }
+      return try? String(
+        contentsOf: entryDirectory.appendingPathComponent("text.txt"),
+        encoding: .utf8
+      )
     case .image:
-      return item.ocrText
+      return item.ocrText.isEmpty ? nil : item.ocrText
     case .files(let paths):
-      return paths.joined(separator: "\n")
+      return paths.isEmpty ? nil : paths.joined(separator: "\n")
     }
+  }
+
+  func displayText(for item: ClipboardItem) -> String {
+    fullText(for: item) ?? item.text
   }
 
   func previewImageURL(for item: ClipboardItem) -> URL? {
@@ -220,7 +235,11 @@ final class ClipboardHistoryStore: ObservableObject {
   }
 
   func previewImageData(for item: ClipboardItem) -> Data? {
+    if let cached = previewThumbnailCache.object(forKey: item.id as NSString) {
+      return cached as Data
+    }
     if let url = previewImageURL(for: item), let data = try? Data(contentsOf: url) {
+      previewThumbnailCache.setObject(data as NSData, forKey: item.id as NSString)
       return data
     }
     return inMemoryImagePayloads[item.id]?.data
@@ -245,8 +264,7 @@ final class ClipboardHistoryStore: ObservableObject {
     pasteboard: NSPasteboard = .general
   ) -> Int? {
     if plainTextOnly {
-      let plain = fullText(for: item)
-      guard !plain.isEmpty else { return nil }
+      guard let plain = fullText(for: item), !plain.isEmpty else { return nil }
       pasteboard.clearContents()
       guard pasteboard.setString(plain, forType: .string) else { return nil }
       return pasteboard.changeCount
@@ -261,8 +279,7 @@ final class ClipboardHistoryStore: ObservableObject {
       return pasteboard.changeCount
 
     case .text(_, _, let formats):
-      let text = fullText(for: item)
-      guard !text.isEmpty else { return nil }
+      guard let text = fullText(for: item), !text.isEmpty else { return nil }
       let pasteboardItem = NSPasteboardItem()
       pasteboardItem.setString(text, forType: .string)
       let formatMap = loadRichFormats(for: item.id, formatTypes: formats)
@@ -311,16 +328,16 @@ final class ClipboardHistoryStore: ObservableObject {
     let keptUnpinned = unpinned.filter { item in
       cutoff.map { item.lastCopiedAt >= $0 } ?? true
     }
-    let remainingBudget = max(0, Self.maximumItemCount - pinned.count)
-    let keptIDs = Set(pinned.map(\.id) + keptUnpinned.prefix(remainingBudget).map(\.id))
+    let keptIDs = Set(pinned.map(\.id) + keptUnpinned.prefix(Self.maximumItemCount).map(\.id))
     let keptItems = newItems.filter { keptIDs.contains($0.id) }
 
-    let removedIDs = Set(items.map(\.id)).subtracting(keptIDs)
+    let removedIDs = Set(items.map(\.id)).union(newItems.map(\.id)).subtracting(keptIDs)
     for removedID in removedIDs {
       removeEntryFiles(for: removedID)
       inMemoryTextPayloads.removeValue(forKey: removedID)
       inMemoryFormatPayloads.removeValue(forKey: removedID)
       inMemoryImagePayloads.removeValue(forKey: removedID)
+      previewThumbnailCache.removeObject(forKey: removedID as NSString)
     }
 
     guard keptItems != items else { return }
@@ -354,15 +371,19 @@ final class ClipboardHistoryStore: ObservableObject {
   }
 
   private func migrateLegacyFileIfNeeded(_ legacyFileURL: URL?) {
-    guard items.isEmpty,
-      let legacyFileURL,
+    guard let legacyFileURL,
       FileManager.default.fileExists(atPath: legacyFileURL.path),
       let data = try? Data(contentsOf: legacyFileURL),
       let legacyItems = try? JSONDecoder().decode([LegacyClipboardItem].self, from: data)
     else { return }
 
-    let migrated = legacyItems.map { legacy in
+    var existingByID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+    var allPersisted = true
+
+    for legacy in legacyItems.sorted(by: { $0.lastCopiedAt > $1.lastCopiedAt }) {
       let id = contentHash(for: .text(legacy.text, formats: [:]))
+      if existingByID[id] != nil { continue }
+
       let isLongText = legacy.text.utf8.count > Self.inlineTextPreviewBytes
       let inlineText =
         isLongText
@@ -376,24 +397,26 @@ final class ClipboardHistoryStore: ObservableObject {
         isPinned: false,
         ocrText: ""
       )
-      persistEntry(
+
+      if directoryURL == nil {
+        if isLongText { inMemoryTextPayloads[id] = legacy.text }
+        existingByID[id] = item
+      } else if persistEntry(
         item,
         longText: isLongText ? legacy.text : nil,
         richFormats: [:],
         imageBlob: nil,
         previewPNG: nil
-      )
-      return item
+      ) {
+        existingByID[id] = item
+      } else {
+        allPersisted = false
+      }
     }
 
-    var deduplicated = [ClipboardItem]()
-    var seen = Set<String>()
-    for item in migrated.sorted(by: { $0.lastCopiedAt > $1.lastCopiedAt }) {
-      if seen.insert(item.id).inserted { deduplicated.append(item) }
-    }
+    items = existingByID.values.sorted { $0.lastCopiedAt > $1.lastCopiedAt }
 
-    items = deduplicated
-    if directoryURL != nil {
+    if directoryURL != nil, allPersisted {
       try? FileManager.default.removeItem(at: legacyFileURL)
     }
   }
@@ -402,60 +425,86 @@ final class ClipboardHistoryStore: ObservableObject {
     directoryURL?.appendingPathComponent(id, isDirectory: true)
   }
 
+  @discardableResult
   private func persistEntry(
     _ item: ClipboardItem,
     longText: String?,
     richFormats: [String: Data],
     imageBlob: (type: String, data: Data)?,
     previewPNG: Data?
-  ) {
-    guard let directoryURL, let entryDirectory = entryDirectoryURL(for: item.id) else { return }
+  ) -> Bool {
+    guard let directoryURL, let entryDirectory = entryDirectoryURL(for: item.id) else {
+      return false
+    }
 
     let fileManager = FileManager.default
-    try? fileManager.createDirectory(
-      at: directoryURL,
-      withIntermediateDirectories: true,
-      attributes: [.posixPermissions: 0o700]
-    )
-    try? fileManager.createDirectory(
-      at: entryDirectory,
-      withIntermediateDirectories: true,
-      attributes: [.posixPermissions: 0o700]
-    )
+    do {
+      try fileManager.createDirectory(
+        at: directoryURL,
+        withIntermediateDirectories: true,
+        attributes: [.posixPermissions: 0o700]
+      )
+      try fileManager.createDirectory(
+        at: entryDirectory,
+        withIntermediateDirectories: true,
+        attributes: [.posixPermissions: 0o700]
+      )
+    } catch {
+      return false
+    }
 
-    if let longText, let textData = longText.data(using: .utf8) {
-      writePrivateFile(textData, to: entryDirectory.appendingPathComponent("text.txt"))
+    if let longText {
+      guard let textData = longText.data(using: .utf8),
+        writePrivateFile(textData, to: entryDirectory.appendingPathComponent("text.txt"))
+      else { return false }
     }
     for (type, data) in richFormats {
-      writePrivateFile(data, to: entryDirectory.appendingPathComponent(type))
+      guard writePrivateFile(data, to: entryDirectory.appendingPathComponent(type)) else {
+        return false
+      }
     }
     if let imageBlob {
-      writePrivateFile(imageBlob.data, to: entryDirectory.appendingPathComponent(imageBlob.type))
+      guard
+        writePrivateFile(imageBlob.data, to: entryDirectory.appendingPathComponent(imageBlob.type))
+      else { return false }
     }
     if let previewPNG {
-      writePrivateFile(previewPNG, to: entryDirectory.appendingPathComponent("preview.png"))
+      guard writePrivateFile(previewPNG, to: entryDirectory.appendingPathComponent("preview.png"))
+      else { return false }
     }
 
-    persistEntryMetadata(item)
+    return persistEntryMetadata(item)
   }
 
-  private func persistEntryMetadata(_ item: ClipboardItem) {
+  @discardableResult
+  private func persistEntryMetadata(_ item: ClipboardItem) -> Bool {
     guard let entryDirectory = entryDirectoryURL(for: item.id),
       let data = try? JSONEncoder().encode(item)
-    else { return }
+    else { return false }
 
     let fileManager = FileManager.default
-    try? fileManager.createDirectory(
-      at: entryDirectory,
-      withIntermediateDirectories: true,
-      attributes: [.posixPermissions: 0o700]
-    )
-    writePrivateFile(data, to: entryDirectory.appendingPathComponent("entry.json"))
+    do {
+      try fileManager.createDirectory(
+        at: entryDirectory,
+        withIntermediateDirectories: true,
+        attributes: [.posixPermissions: 0o700]
+      )
+    } catch {
+      return false
+    }
+
+    return writePrivateFile(data, to: entryDirectory.appendingPathComponent("entry.json"))
   }
 
-  private func writePrivateFile(_ data: Data, to url: URL) {
-    guard (try? data.write(to: url, options: .atomic)) != nil else { return }
-    try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+  @discardableResult
+  private func writePrivateFile(_ data: Data, to url: URL) -> Bool {
+    do {
+      try data.write(to: url, options: .atomic)
+      try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+      return true
+    } catch {
+      return false
+    }
   }
 
   private func removeEntryFiles(for id: String) {

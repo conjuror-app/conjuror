@@ -65,6 +65,11 @@ struct EmojiRanker {
     }
   }
 
+  static func isExactEmojiGlyph(_ query: String) -> Bool {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    return !trimmed.isEmpty && Emoji.byValue[trimmed] != nil
+  }
+
   static func requestsSkinTone(_ query: String) -> Bool {
     let query = normalized(query)
 

@@ -98,17 +98,19 @@ struct ClipboardMonitorTests {
     )
   }
 
-  @Test("Paused monitor skips captures until resumed")
+  @Test("Paused monitor skips captures until resumed, even without an intermediate poll")
   func testPausedSkipsCaptures() {
     let pasteboard = FakePasteboard()
     let recorder = CaptureRecorder()
     let monitor = makeMonitor(pasteboard: pasteboard, recorder: recorder)
 
     monitor.isPaused = true
-    pasteboard.copy("ignored while paused")
+    pasteboard.copy("secret copied while paused")
+    monitor.isPaused = false
     monitor.checkForChanges()
 
-    monitor.isPaused = false
+    #expect(recorder.texts.isEmpty)
+
     pasteboard.copy("captured after resume")
     monitor.checkForChanges()
 
@@ -188,10 +190,29 @@ struct ClipboardMonitorTests {
       )
     )
     #expect(
+      !KeystrokeClipboardPaster.canDeliverPaste(
+        frontmostPID: 100,
+        targetPID: 100,
+        currentChangeCount: 5,
+        expectedChangeCount: nil
+      )
+    )
+    #expect(
+      !KeystrokeClipboardPaster.canDeliverPaste(
+        frontmostPID: 100,
+        targetPID: nil,
+        currentChangeCount: 5,
+        expectedChangeCount: 5
+      )
+    )
+    #expect(
       KeystrokeClipboardPaster.canDeliverText(frontmostPID: 100, targetPID: 100)
     )
     #expect(
       !KeystrokeClipboardPaster.canDeliverText(frontmostPID: 200, targetPID: 100)
+    )
+    #expect(
+      !KeystrokeClipboardPaster.canDeliverText(frontmostPID: 100, targetPID: nil)
     )
   }
 

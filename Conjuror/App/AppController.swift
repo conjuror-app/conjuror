@@ -125,9 +125,15 @@ final class AppController: NSObject, NSApplicationDelegate {
       handleHotKey(action)
     case .application(let path):
       hideLauncher()
+      let shouldFollowCursor = settingsStore.followsActivatedApplicationCursor
+      let wasFrontmost =
+        NSWorkspace.shared.frontmostApplication?.bundleURL?.canonicalFileURL.path == path
       Task {
         do {
           try await ApplicationActivator().toggle(path: path)
+          if shouldFollowCursor, !wasFrontmost {
+            CursorFollower.shared.followApplication(atPath: path)
+          }
         } catch {
           NSSound.beep()
         }
@@ -209,7 +215,10 @@ final class AppController: NSObject, NSApplicationDelegate {
     pauseClipboardItem.target = self
     menu.addItem(pauseClipboardItem)
     pauseClipboardMenuItem = pauseClipboardItem
-    refreshClipboardMenuItem()
+    refreshClipboardMenuItem(
+      isEnabled: settingsStore.isClipboardHistoryEnabled,
+      isPaused: settingsStore.isClipboardRecordingPaused
+    )
 
     let settingsItem = NSMenuItem(
       title: "Settings…",
@@ -237,10 +246,10 @@ final class AppController: NSObject, NSApplicationDelegate {
     settingsStore.setClipboardRecordingPaused(!settingsStore.isClipboardRecordingPaused)
   }
 
-  private func refreshClipboardMenuItem() {
+  private func refreshClipboardMenuItem(isEnabled: Bool, isPaused: Bool) {
     guard let pauseClipboardMenuItem else { return }
-    pauseClipboardMenuItem.isHidden = !settingsStore.isClipboardHistoryEnabled
-    pauseClipboardMenuItem.state = settingsStore.isClipboardRecordingPaused ? .on : .off
+    pauseClipboardMenuItem.isHidden = !isEnabled
+    pauseClipboardMenuItem.state = isPaused ? .on : .off
   }
 
   @objc private func showSettingsFromMenu() {
@@ -310,7 +319,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     .sink { [weak self] isEnabled, retention, isPaused in
       guard let self else { return }
 
-      refreshClipboardMenuItem()
+      refreshClipboardMenuItem(isEnabled: isEnabled, isPaused: isPaused)
 
       if isEnabled {
         clipboardMonitor.isPaused = isPaused

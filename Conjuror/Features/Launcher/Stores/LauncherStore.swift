@@ -85,7 +85,7 @@ final class LauncherStore: ObservableObject {
   }
 
   func clipboardFullText(for item: ClipboardItem) -> String {
-    clipboardHistory.fullText(for: item)
+    clipboardHistory.displayText(for: item)
   }
 
   func clipboardPreviewImageData(for item: ClipboardItem) -> Data? {
@@ -93,16 +93,23 @@ final class LauncherStore: ObservableObject {
   }
 
   var displayedEmoji: [Emoji] {
-    let emoji = preferredEmoji.map { emojiToneOverrides[$0.baseName] ?? $0 }
+    let baseList: [Emoji]
+    if query.isEmpty {
+      let recentIDs = Set(recentEmoji.map(\.id))
+      baseList = recentEmoji + preferredEmoji.filter { !recentIDs.contains($0.id) }
+    } else {
+      baseList = preferredEmoji
+    }
 
-    guard query.isEmpty else { return emoji }
-
-    let recentIDs = Set(recentEmoji.map(\.id))
-    let recentBaseNames = Set(recentEmoji.map(\.baseName))
-    let overriddenRecent = recentEmoji.map { emojiToneOverrides[$0.baseName] ?? $0 }
-
-    return overriddenRecent
-      + emoji.filter { !recentIDs.contains($0.id) && !recentBaseNames.contains($0.baseName) }
+    var seen = Set<Emoji.ID>()
+    var result = [Emoji]()
+    for emoji in baseList {
+      let resolved = emojiToneOverrides[emoji.id] ?? emoji
+      if seen.insert(resolved.id).inserted {
+        result.append(resolved)
+      }
+    }
+    return result
   }
 
   var selectedClipboardItem: ClipboardItem? {
@@ -172,7 +179,7 @@ final class LauncherStore: ObservableObject {
   private var quicklinkUses: [String: Date]
   private var subscriptions = Set<AnyCancellable>()
   private var emojiIndex: EmojiRanker.Index?
-  @Published private var emojiToneOverrides = [String: Emoji]()
+  @Published private var emojiToneOverrides = [Emoji.ID: Emoji]()
   private var hasShownCachedShortcuts = false
   private var runningShortcutIDs = Set<AppleShortcut.ID>()
   private var lastPointerLocation: NSPoint?
@@ -183,7 +190,9 @@ final class LauncherStore: ObservableObject {
   @Published private var actionError: ActionError?
 
   private var preferredEmoji: [Emoji] {
-    guard !EmojiRanker.requestsSkinTone(query) else { return filteredEmoji }
+    guard !EmojiRanker.requestsSkinTone(query), !EmojiRanker.isExactEmojiGlyph(query) else {
+      return filteredEmoji
+    }
 
     return Emoji.withPreferredSkinTone(filteredEmoji, settingsStore.preferredEmojiSkinTone)
   }
@@ -655,14 +664,28 @@ final class LauncherStore: ObservableObject {
     }
 
     let targetPID = targetProcessIdentifier
-    let expectedChangeCount = restoreToClipboard(item, plainTextOnly: plainTextOnly)
-    onEvent(.clipboardItemPasted)
-    clipboardPaster.paste(targetPID: targetPID, expectedChangeCount: expectedChangeCount)
+    switch restoreToClipboard(item, plainTextOnly: plainTextOnly) {
+    case .succeeded(let expectedChangeCount):
+      onEvent(.clipboardItemPasted)
+      clipboardPaster.paste(targetPID: targetPID, expectedChangeCount: expectedChangeCount)
+    case .failed:
+      actionError = ActionError(
+        mode: .clipboard,
+        message: "Couldn’t restore the copied item."
+      )
+    }
   }
 
   func copy(_ item: ClipboardItem, plainTextOnly: Bool = false) {
-    _ = restoreToClipboard(item, plainTextOnly: plainTextOnly)
-    onEvent(.clipboardItemCopied)
+    switch restoreToClipboard(item, plainTextOnly: plainTextOnly) {
+    case .succeeded:
+      onEvent(.clipboardItemCopied)
+    case .failed:
+      actionError = ActionError(
+        mode: .clipboard,
+        message: "Couldn’t copy the selected item."
+      )
+    }
   }
 
   func pasteSelectedClipboardItemAsPlainText() {
@@ -710,7 +733,9 @@ final class LauncherStore: ObservableObject {
       let next = Emoji.nextSkinTone(for: current)
     else { return }
 
-    emojiToneOverrides[current.baseName] = next
+    let originalID =
+      emojiToneOverrides.first(where: { $0.value.id == current.id })?.key ?? current.id
+    emojiToneOverrides[originalID] = next
     selectedResultID = .emoji(next.id)
   }
 
@@ -836,6 +861,11 @@ final class LauncherStore: ObservableObject {
       return
     }
 
+    if settingsStore.followsActivatedApplicationCursor,
+      let path = application.bundleURL?.canonicalFileURL.path
+    {
+      CursorFollower.shared.followApplication(atPath: path)
+    }
     query = ""
     onEvent(.runningApplicationActivated)
   }
@@ -1283,13 +1313,27 @@ final class LauncherStore: ObservableObject {
     filteredShortcuts = shortcutController.ranked(query: query)
   }
 
-  private func restoreToClipboard(_ item: ClipboardItem, plainTextOnly: Bool = false) -> Int? {
+  private enum ClipboardRestoreResult {
+    case succeeded(changeCount: Int?)
+    case failed
+  }
+
+  private func restoreToClipboard(
+    _ item: ClipboardItem,
+    plainTextOnly: Bool = false
+  ) -> ClipboardRestoreResult {
     let resultingChangeCount: Int?
     if let restoreClipboardItem {
-      resultingChangeCount = restoreClipboardItem(item, plainTextOnly)
+      guard let changeCount = restoreClipboardItem(item, plainTextOnly) else {
+        return .failed
+      }
+      resultingChangeCount = changeCount
     } else {
+      guard let text = clipboardHistory.fullText(for: item) else {
+        return .failed
+      }
       let changeCountBefore = NSPasteboard.general.changeCount
-      writeToClipboard(clipboardHistory.fullText(for: item))
+      writeToClipboard(text)
       let changeCountAfter = NSPasteboard.general.changeCount
       resultingChangeCount = changeCountAfter != changeCountBefore ? changeCountAfter : nil
     }
@@ -1300,7 +1344,7 @@ final class LauncherStore: ObservableObject {
     clipboardHistory.bumpTimestamp(for: item)
     transition(to: .applications)
 
-    return resultingChangeCount
+    return .succeeded(changeCount: resultingChangeCount)
   }
 
   private func replaceClipboardItems(with items: [ClipboardItem]) {

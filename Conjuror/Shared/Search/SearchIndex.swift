@@ -188,10 +188,6 @@ struct SearchableName {
       return SearchMatchRank(category: 5, score: -score)
     }
 
-    if let score = SearchText.fuzzyScore(of: query.compact, in: compact) {
-      return SearchMatchRank(category: 5, score: -score)
-    }
-
     return nil
   }
 }

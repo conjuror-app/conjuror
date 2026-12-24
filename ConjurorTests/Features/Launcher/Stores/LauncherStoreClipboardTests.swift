@@ -174,6 +174,39 @@ extension LauncherStoreTests {
     #expect(paster.lastExpectedChangeCount == 10)
   }
 
+  @Test(
+    "Failed pasteboard restoration does not send paste, bump timestamp, or leave clipboard mode"
+  )
+  func testFailedRestorationDoesNotPaste() throws {
+    let clock = TestClock()
+    let history = ClipboardHistoryStore(directoryURL: nil, now: clock.now)
+    let first = try #require(history.record("first", source: nil))
+    clock.advance(by: 60)
+    _ = try #require(history.record("second", source: nil))
+
+    let paster = ClipboardPasterStub()
+    var events = [LauncherEvent]()
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    settings.setClipboardHistoryEnabled(true)
+    let store = LauncherStore(
+      settingsStore: settings,
+      restoreClipboardItem: { _, _ in nil },
+      clipboardHistory: history,
+      clipboardPaster: paster,
+      onEvent: { events.append($0) }
+    )
+    store.updateQuery("#")
+    store.select(.clipboardItem(first.id))
+
+    store.openSelectedResult()
+
+    #expect(paster.pasteCount == 0)
+    #expect(events.isEmpty)
+    #expect(store.mode == .clipboard)
+    #expect(store.actionErrorMessage != nil)
+    #expect(history.items.first?.text == "second")
+  }
+
   private func makeClipboardStore(
     history: ClipboardHistoryStore,
     writeToClipboard: @escaping @MainActor (String) -> Void = { _ in },
