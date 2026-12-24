@@ -195,4 +195,35 @@ struct ApplicationSearchTests {
     #expect(result.first == terminal)
   }
 
+  @Test("Learned query memory promotes a chosen match above prefix and recency ties")
+  func testLearnedQueryMemory() {
+    let safari = application("Safari", id: "com.apple.Safari")
+    let slack = application("Slack", id: "com.tinyspeck.slackmacgap")
+    let exactS = application("S", id: "dev.example.s")
+    let index = SearchIndex([safari, slack, exactS])
+
+    let withoutExact = SearchIndex([safari, slack]).ranked(
+      query: "s",
+      recency: [safari.persistenceKey: Date(timeIntervalSince1970: 100)],
+      learnedKey: slack.persistenceKey
+    )
+    #expect(withoutExact.map(\.displayName) == ["Slack", "Safari"])
+
+    let withExact = index.ranked(
+      query: "s",
+      recency: [:],
+      learnedKey: slack.persistenceKey
+    )
+    #expect(withExact.map(\.displayName) == ["S", "Slack", "Safari"])
+  }
+
+  @Test("DP fuzzy scoring prefers camelCase and word boundary matches")
+  func testDPFuzzyScoringPrefersBoundaries() {
+    let camel = application("GitHubDesktop", id: "dev.example.camel")
+    let scattered = application("GazingIntoTheHeartOfDarkness", id: "dev.example.scattered")
+
+    let result = SearchIndex([scattered, camel]).ranked(query: "ghd", recency: [:])
+    #expect(result.first == camel)
+  }
+
 }

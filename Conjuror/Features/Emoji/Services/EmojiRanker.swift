@@ -3,10 +3,12 @@ import Foundation
 struct EmojiRanker {
   struct Index {
     private let emoji: [Emoji]
+    private let byValue: [String: Emoji]
     private let searchableEmoji: [SearchableEmoji]
 
     init(emoji: [Emoji]) {
       self.emoji = emoji
+      byValue = Dictionary(emoji.map { ($0.value, $0) }, uniquingKeysWith: { first, _ in first })
       searchableEmoji = emoji.enumerated().map { index, emoji in
         let normalizedName = EmojiRanker.normalized(emoji.name)
         let normalizedKeywords = emoji.keywords.map(EmojiRanker.normalized)
@@ -21,9 +23,17 @@ struct EmojiRanker {
     }
 
     func ranked(query: String) -> [Emoji] {
-      let query = EmojiRanker.normalized(query)
+      let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+      if let exactGlyph = byValue[trimmed] {
+        return [exactGlyph]
+      }
 
-      guard !query.isEmpty else { return emoji }
+      let stripped = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: ":"))
+      let query = EmojiRanker.normalized(stripped)
+
+      guard !query.isEmpty else {
+        return trimmed.isEmpty ? emoji : []
+      }
 
       let queryTokens = SearchText.tokens(in: query)
 
@@ -53,6 +63,11 @@ struct EmojiRanker {
       }
       .map { emoji[$0.0] }
     }
+  }
+
+  static func isExactEmojiGlyph(_ query: String) -> Bool {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    return !trimmed.isEmpty && Emoji.byValue[trimmed] != nil
   }
 
   static func requestsSkinTone(_ query: String) -> Bool {

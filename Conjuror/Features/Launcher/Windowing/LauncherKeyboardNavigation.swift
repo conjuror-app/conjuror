@@ -46,6 +46,32 @@ enum LauncherKeyboardNavigation {
       && relevantModifiers(modifiers) == .option
   }
 
+  static func pastesAsPlainText(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> Bool {
+    [kVK_Return, kVK_ANSI_KeypadEnter].contains(Int(keyCode))
+      && relevantModifiers(modifiers) == .shift
+  }
+
+  static func togglesClipboardPin(
+    charactersIgnoringModifiers: String?,
+    modifiers: NSEvent.ModifierFlags
+  ) -> Bool {
+    relevantModifiers(modifiers) == .command && charactersIgnoringModifiers == "."
+  }
+
+  static func cyclesClipboardFilter(
+    charactersIgnoringModifiers: String?,
+    modifiers: NSEvent.ModifierFlags
+  ) -> Bool {
+    relevantModifiers(modifiers) == .command && charactersIgnoringModifiers?.lowercased() == "p"
+  }
+
+  static func cyclesEmojiSkinTone(
+    charactersIgnoringModifiers: String?,
+    modifiers: NSEvent.ModifierFlags
+  ) -> Bool {
+    relevantModifiers(modifiers) == .option && charactersIgnoringModifiers?.lowercased() == "t"
+  }
+
   static func runningApplicationCommand(
     keyCode: UInt16,
     charactersIgnoringModifiers: String?,
@@ -71,10 +97,16 @@ enum LauncherKeyboardNavigation {
   }
 
   static func deletesClipboardItem(
+    keyCode: UInt16 = 0,
     charactersIgnoringModifiers: String?,
     modifiers: NSEvent.ModifierFlags
   ) -> Bool {
-    relevantModifiers(modifiers) == .control && charactersIgnoringModifiers?.lowercased() == "x"
+    let relevant = relevantModifiers(modifiers)
+    if relevant == .control, charactersIgnoringModifiers?.lowercased() == "x" {
+      return true
+    }
+
+    return relevant == .command && Int(keyCode) == kVK_Delete
   }
 
   static func direction(

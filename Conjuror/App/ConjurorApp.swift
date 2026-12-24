@@ -9,6 +9,12 @@ enum ConjurorApp {
       Darwin.exit(status)
     }
 
+    #if DEBUG
+    if let status = SnapshotRunner.runIfRequested() {
+      Darwin.exit(status)
+    }
+    #endif
+
     UserDefaults.standard.register(defaults: ["NSAutoFillHeuristicsEnabled": false])
 
     let application = NSApplication.shared

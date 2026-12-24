@@ -28,11 +28,16 @@ struct AppDirectoriesTests {
   func testShortcutsAndClipboardShareDirectory() throws {
     let bundleID = "dev.tombell.conjuror"
     let shortcutsURL = try #require(ShortcutCatalog.defaultCacheURL(bundleIdentifier: bundleID))
-    let clipboardURL = try #require(ClipboardHistoryStore.defaultURL(bundleIdentifier: bundleID))
+    let clipboardURL = try #require(
+      ClipboardHistoryStore.defaultDirectoryURL(bundleIdentifier: bundleID)
+    )
+    let legacyURL = try #require(ClipboardHistoryStore.legacyFileURL(bundleIdentifier: bundleID))
 
     #expect(shortcutsURL.deletingLastPathComponent() == clipboardURL.deletingLastPathComponent())
+    #expect(shortcutsURL.deletingLastPathComponent() == legacyURL.deletingLastPathComponent())
     #expect(shortcutsURL.deletingLastPathComponent().lastPathComponent == bundleID)
     #expect(shortcutsURL.lastPathComponent == "Shortcuts-v2.json")
-    #expect(clipboardURL.lastPathComponent == "clipboard-history.json")
+    #expect(clipboardURL.lastPathComponent == "clipboard")
+    #expect(legacyURL.lastPathComponent == "clipboard-history.json")
   }
 }

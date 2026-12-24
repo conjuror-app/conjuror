@@ -77,7 +77,7 @@ struct SystemCommandRunner {
     }
   }
 
-  func run(_ command: SystemCommand) async throws {
+  func run(_ command: SystemCommand, targetProcessIdentifier: pid_t? = nil) async throws {
     switch command {
     case .lockScreen:
       try lockScreen()
@@ -100,6 +100,14 @@ struct SystemCommandRunner {
           target: .systemEvents
         )
       }
+    case .windowLeftHalf:
+      try WindowManager.moveFocusedWindow(of: targetProcessIdentifier, to: .leftHalf)
+    case .windowRightHalf:
+      try WindowManager.moveFocusedWindow(of: targetProcessIdentifier, to: .rightHalf)
+    case .windowCenter:
+      try WindowManager.moveFocusedWindow(of: targetProcessIdentifier, to: .center)
+    case .windowMaximize:
+      try WindowManager.moveFocusedWindow(of: targetProcessIdentifier, to: .maximize)
     case .ejectAllDisks:
       try await detached { try Self.ejectAllDisks() }
     case .emptyTrash:

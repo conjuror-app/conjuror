@@ -13,8 +13,10 @@ struct ClipboardSettingsView: View {
       section: .clipboard,
       title: "Clipboard history",
       status: store.isClipboardHistoryEnabled
-        ? "Keeping text you copy so you can search and paste it again."
-        : "Off. Turn on to search and paste text you copied.",
+        ? store.isClipboardRecordingPaused
+          ? "Paused. Saved items stay searchable until you resume recording."
+          : "Keeping text, images, and files you copy so you can search and paste them again."
+        : "Off. Turn on to search and paste items you copied.",
       isOn: Binding(
         get: { store.isClipboardHistoryEnabled },
         set: { store.setClipboardHistoryEnabled($0) }

@@ -66,6 +66,7 @@ struct LauncherResultsView: View {
           ApplicationResultRow(
             application: application,
             alias: store.alias(for: application),
+            isRunning: store.isApplicationRunning(application),
             isSelected: store.selectedResultID == result.id,
             onHover: { store.selectOnHover(result.id) },
             onOpen: { store.open(application) }
@@ -104,27 +105,112 @@ struct LauncherResultsView: View {
 
   @ViewBuilder
   private var clipboardResults: some View {
-    if store.filteredClipboardItems.isEmpty {
-      emptyState(
-        systemImage: store.query.isEmpty ? "doc.on.clipboard" : "magnifyingglass",
-        message: store.query.isEmpty ? "Copy some text to see it here" : "No matches"
-      )
-    } else {
-      splitResultsView {
-        ForEach(store.filteredClipboardItems) { item in
-          ClipboardResultRow(
-            item: item,
-            isSelected: store.selectedResultID == .clipboardItem(item.id),
-            actionTitle: store.clipboardActionTitle,
-            onHover: { store.selectOnHover(.clipboardItem(item.id)) },
-            onSelect: { store.paste(item) }
-          )
-          .id(LauncherResultID.clipboardItem(item.id))
+    VStack(spacing: 0) {
+      if !store.isClipboardHistoryEmpty || store.clipboardFilterKind != .all {
+        clipboardFilterBar
+        Divider()
+      }
+
+      if store.filteredClipboardItems.isEmpty {
+        emptyState(
+          systemImage: store.isClipboardHistoryEmpty && store.isClipboardRecordingPaused
+            ? "pause.circle"
+            : store.query.isEmpty && store.clipboardFilterKind == .all
+              ? "doc.on.clipboard" : "magnifyingglass",
+          message: clipboardEmptyMessage
+        )
+      } else {
+        splitResultsView {
+          ForEach(store.filteredClipboardItems) { item in
+            ClipboardResultRow(
+              item: item,
+              previewImageData: store.clipboardPreviewImageData(for: item),
+              isSelected: store.selectedResultID == .clipboardItem(item.id),
+              actionTitle: store.clipboardActionTitle,
+              onHover: { store.selectOnHover(.clipboardItem(item.id)) },
+              onSelect: { store.paste(item) }
+            )
+            .id(LauncherResultID.clipboardItem(item.id))
+          }
+        } detail: {
+          if let item = store.selectedClipboardItem {
+            ClipboardDetailPane(
+              item: item,
+              fullText: store.clipboardFullText(for: item),
+              previewImageData: store.clipboardPreviewImageData(for: item),
+              pastesIntoPreviousApp: store.pastesIntoPreviousApp,
+              actionTitle: store.clipboardActionTitle,
+              onTogglePin: store.togglePinSelectedClipboardItem,
+              onCopyOCRText: store.copyOCRTextFromSelectedClipboardItem
+            )
+          }
         }
-      } detail: {
-        clipboardDetailPane(store.selectedClipboardItem)
       }
     }
+  }
+
+  private var clipboardEmptyMessage: String {
+    if store.isClipboardHistoryEmpty {
+      return store.isClipboardRecordingPaused
+        ? "Clipboard recording is paused"
+        : "Copy text, an image, or a file to see it here"
+    }
+
+    return "No matches"
+  }
+
+  private var clipboardFilterBar: some View {
+    HStack(spacing: 8) {
+      let count = store.filteredClipboardItems.count
+      Text(count == 1 ? "1 entry" : "\(count) entries")
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+
+      if store.isClipboardRecordingPaused {
+        Text("Paused")
+          .font(.system(size: 10.5, weight: .medium))
+          .foregroundStyle(.orange)
+          .padding(.horizontal, 6)
+          .padding(.vertical, 1.5)
+          .background(.orange.opacity(0.12), in: Capsule())
+      }
+
+      Spacer()
+
+      Menu {
+        ForEach(ClipboardItemKind.allCases) { kind in
+          Button {
+            store.setClipboardFilter(kind)
+          } label: {
+            if kind == store.clipboardFilterKind {
+              Label(kind.title, systemImage: "checkmark")
+            } else {
+              Text(kind.title)
+            }
+          }
+        }
+      } label: {
+        HStack(spacing: 5) {
+          Text(store.clipboardFilterKind.title)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.primary.opacity(0.85))
+          Text("⌘P")
+            .font(.system(size: 10, weight: .medium, design: .rounded))
+            .foregroundStyle(.secondary)
+          Image(systemName: "chevron.down")
+            .font(.system(size: 8.5, weight: .semibold))
+            .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(.primary.opacity(0.08), in: Capsule())
+      }
+      .buttonStyle(.plain)
+      .menuIndicator(.hidden)
+      .fixedSize()
+    }
+    .padding(.horizontal, 12)
+    .padding(.vertical, 5)
   }
 
   @ViewBuilder
@@ -324,6 +410,10 @@ struct LauncherResultsView: View {
 
       Spacer(minLength: 8)
 
+      if emoji.supportsSkinToneCycling {
+        InlineSecondaryHint(keys: "⌥T", title: "Tone")
+      }
+
       if store.pastesIntoPreviousApp {
         InlineSecondaryHint(keys: "⌘↵", title: "Copy")
       }
@@ -333,55 +423,6 @@ struct LauncherResultsView: View {
     .padding(.horizontal, 10)
     .frame(height: LauncherLayout.emojiInlineBarHeight - 4)
     .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-  }
-
-  @ViewBuilder
-  private func clipboardDetailPane(_ item: ClipboardItem?) -> some View {
-    if let item {
-      VStack(alignment: .leading, spacing: 10) {
-        ScrollView {
-          Text(item.text)
-            .font(.system(size: 11.5, design: .monospaced))
-            .foregroundStyle(.primary.opacity(0.9))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .textSelection(.enabled)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
-          .primary.opacity(0.05),
-          in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-        )
-        .overlay {
-          RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
-        }
-
-        VStack(spacing: 4) {
-          if let sourceName = item.source?.name {
-            detailMetadataRow("Source", value: sourceName)
-          }
-          detailMetadataRow(
-            "Details",
-            value:
-              "\(item.text.count) chars · \(item.lastCopiedAt.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))"
-          )
-        }
-
-        Divider()
-
-        HStack(spacing: 8) {
-          if store.pastesIntoPreviousApp {
-            InlineSecondaryHint(keys: "⌘↵", title: "Copy")
-          }
-          InlineSecondaryHint(keys: "⌃X", title: "Delete")
-          Spacer(minLength: 4)
-          InlineActionPill(title: store.clipboardActionTitle)
-        }
-      }
-      .padding(12)
-      .background(.black.opacity(0.06))
-    }
   }
 
   @ViewBuilder

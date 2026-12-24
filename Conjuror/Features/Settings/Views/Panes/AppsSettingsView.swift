@@ -81,6 +81,14 @@ struct AppsSettingsView: View {
                     set: { store.setShowsQuicklinkNameMatches($0) }
                   )
                 )
+                toggleRow(
+                  "Move cursor to activated app",
+                  description: "Warp the pointer to the center of the app window you open.",
+                  isOn: Binding(
+                    get: { store.followsActivatedApplicationCursor },
+                    set: { store.setFollowsActivatedApplicationCursor($0) }
+                  )
+                )
               }
 
               SettingsNote(text: "Choose the web search fallback in Quicklinks settings.")

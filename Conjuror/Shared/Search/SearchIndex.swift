@@ -27,7 +27,16 @@ struct SearchIndex<Item> {
     _ lhs: RankedCandidate,
     _ rhs: RankedCandidate
   ) -> Bool {
-    if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
+    let lhsIsExact = lhs.rank.category <= 0
+    let rhsIsExact = rhs.rank.category <= 0
+
+    if lhsIsExact || rhsIsExact {
+      if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
+    } else if lhs.isLearned != rhs.isLearned {
+      return lhs.isLearned
+    } else if lhs.rank != rhs.rank {
+      return lhs.rank < rhs.rank
+    }
 
     if lhs.lastUse != rhs.lastUse {
       return (lhs.lastUse ?? .distantPast) > (rhs.lastUse ?? .distantPast)
@@ -70,8 +79,14 @@ struct SearchIndex<Item> {
     }
   }
 
-  func ranked(query: String, recency: [String: Date], maximumCategory: Int? = nil) -> [Item] {
+  func ranked(
+    query: String,
+    recency: [String: Date],
+    learnedKey: String? = nil,
+    maximumCategory: Int? = nil
+  ) -> [Item] {
     let query = SearchQuery(query)
+    let activeLearnedKey = query.normalized.isEmpty ? nil : learnedKey
 
     return candidates.compactMap { candidate -> RankedCandidate? in
       let nameRank = candidate.name.matchRank(
@@ -84,9 +99,15 @@ struct SearchIndex<Item> {
         rank.category <= maximumCategory ?? .max
       else { return nil }
 
+      let isLearned =
+        activeLearnedKey != nil
+        && (candidate.recencyKey == activeLearnedKey
+          || candidate.fallbackRecencyKey == activeLearnedKey)
+
       return RankedCandidate(
         candidate: candidate,
         rank: rank,
+        isLearned: isLearned,
         lastUse: recency[candidate.recencyKey]
           ?? candidate.fallbackRecencyKey.flatMap { recency[$0] }
       )
@@ -110,6 +131,7 @@ private extension SearchIndex {
   struct RankedCandidate {
     let candidate: SearchableCandidate
     let rank: SearchMatchRank
+    let isLearned: Bool
     let lastUse: Date?
   }
 }
@@ -123,12 +145,14 @@ struct SearchableName {
   let tokens: [String]
   let compact: String
   let acronym: String
+  private let fuzzyTarget: FuzzyTarget
 
   init(_ name: String) {
     normalized = SearchText.normalized(name)
     tokens = SearchText.tokens(in: normalized)
     compact = tokens.joined()
     acronym = String(tokens.compactMap(\.first))
+    fuzzyTarget = FuzzyTarget(name)
   }
 
   func matchRank(
@@ -160,15 +184,117 @@ struct SearchableName {
       return SearchMatchRank(category: 4)
     }
 
-    if let score = SearchText.subsequenceScore(of: query.compact, in: compact) {
-      return SearchMatchRank(category: 5, score: score)
+    if let score = fuzzyTarget.score(for: query.compact) {
+      return SearchMatchRank(category: 5, score: -score)
     }
 
     return nil
   }
 }
 
+private struct FuzzyTarget {
+  private let scalars: [UInt32]
+  private let bonuses: [Int]
+
+  init(_ text: String) {
+    var scalars = [UInt32]()
+    var bonuses = [Int]()
+    var previousClass = FuzzyCharacterClass.white
+
+    for character in text {
+      let characterClass = FuzzyCharacterClass(character)
+      let bonus = FuzzyCharacterClass.bonus(before: previousClass, current: characterClass)
+      let folded = String(character)
+        .folding(
+          options: [.caseInsensitive, .diacriticInsensitive],
+          locale: Locale(identifier: "en_US_POSIX")
+        )
+        .lowercased()
+
+      for scalar in folded.unicodeScalars {
+        scalars.append(scalar.value)
+        bonuses.append(bonus)
+      }
+
+      previousClass = characterClass
+    }
+
+    self.scalars = scalars
+    self.bonuses = bonuses
+  }
+
+  func score(for normalizedQuery: String) -> Int? {
+    SearchText.fuzzyScore(
+      queryScalars: normalizedQuery.unicodeScalars.map(\.value),
+      targetScalars: scalars,
+      bonuses: bonuses
+    )
+  }
+}
+
+private enum FuzzyCharacterClass {
+  case white
+  case nonWord
+  case delimiter
+  case lower
+  case upper
+  case letter
+  case number
+
+  init(_ character: Character) {
+    guard let scalar = character.unicodeScalars.first else {
+      self = .nonWord
+      return
+    }
+
+    let value = scalar.value
+    if value >= 0x61 && value <= 0x7A {
+      self = .lower
+    } else if value >= 0x41 && value <= 0x5A {
+      self = .upper
+    } else if value >= 0x30 && value <= 0x39 {
+      self = .number
+    } else if character.isWhitespace {
+      self = .white
+    } else if "/,:;|".contains(character) {
+      self = .delimiter
+    } else if value < 0xC0 {
+      self = .nonWord
+    } else {
+      self = .letter
+    }
+  }
+
+  static func bonus(before: Self, current: Self) -> Int {
+    let isWord = current != .white && current != .nonWord && current != .delimiter
+    if isWord {
+      switch before {
+      case .white: return 10
+      case .delimiter: return 9
+      case .nonWord: return 8
+      default: break
+      }
+    }
+
+    if (before == .lower && current == .upper) || (before != .number && current == .number) {
+      return 5
+    }
+
+    switch current {
+    case .white: return 10
+    case .nonWord: return 8
+    default: return 0
+    }
+  }
+}
+
 enum SearchText {
+  private static let matchScore = 16
+  private static let gapStartPenalty = 3
+  private static let gapExtensionPenalty = 1
+  private static let boundaryBonus = 8
+  private static let consecutiveBonus = 4
+
   static func normalized(_ value: String) -> String {
     value
       .folding(
@@ -184,39 +310,98 @@ enum SearchText {
     value.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
   }
 
-  static func subsequenceScore(of query: String, in target: String) -> Int? {
-    guard !query.isEmpty else { return nil }
+  static func fuzzyScore(of query: String, in target: String) -> Int? {
+    FuzzyTarget(target).score(for: normalized(query))
+  }
 
-    var firstPosition: Int?
-    var lastPosition: Int?
-    var targetIndex = target.startIndex
-    var targetPosition = 0
-    var matchedCount = 0
+  fileprivate static func fuzzyScore(
+    queryScalars: [UInt32],
+    targetScalars: [UInt32],
+    bonuses: [Int]
+  ) -> Int? {
+    let targetCount = min(targetScalars.count, bonuses.count)
+    guard !queryScalars.isEmpty, targetCount >= queryScalars.count else { return nil }
 
-    for queryCharacter in query {
-      var matchedPosition: Int?
+    var firstMatchIndex = targetCount
+    var queryPosition = 0
 
-      while targetIndex < target.endIndex {
-        let targetCharacter = target[targetIndex]
-        target.formIndex(after: &targetIndex)
-        defer { targetPosition += 1 }
-
-        if targetCharacter == queryCharacter {
-          matchedPosition = targetPosition
-          break
-        }
+    for targetIndex in 0..<targetCount {
+      if queryPosition < queryScalars.count,
+        targetScalars[targetIndex] == queryScalars[queryPosition]
+      {
+        if queryPosition == 0 { firstMatchIndex = targetIndex }
+        queryPosition += 1
       }
-
-      guard let matchedPosition else { return nil }
-
-      firstPosition = firstPosition ?? matchedPosition
-      lastPosition = matchedPosition
-      matchedCount += 1
     }
 
-    guard let firstPosition, let lastPosition else { return nil }
+    guard queryPosition == queryScalars.count else { return nil }
 
-    return (lastPosition - firstPosition + 1 - matchedCount) * 1_000 + firstPosition
+    var row = Array(repeating: DPCell(), count: targetCount)
+
+    for index in firstMatchIndex..<targetCount where targetScalars[index] == queryScalars[0] {
+      row[index] = DPCell(
+        score: bonuses[index] * 2 + matchScore,
+        bonus: bonuses[index],
+        isLive: true
+      )
+    }
+
+    for queryIndex in 1..<queryScalars.count {
+      var gap = 0
+      var lastScore = 0
+      var previousCell = DPCell()
+      var hasStarted = false
+
+      for index in 0..<targetCount {
+        let old = row[index]
+        var next = DPCell()
+
+        if index > 0, hasStarted, targetScalars[index] == queryScalars[queryIndex] {
+          next = step(gap: gap, bonus: bonuses[index], previous: previousCell)
+        }
+
+        row[index] = next
+        gap = max(max(lastScore - gapStartPenalty, 0), max(gap - gapExtensionPenalty, 0))
+        if old.isLive { hasStarted = true }
+        lastScore = old.score
+        previousCell = old
+      }
+    }
+
+    var best = 0
+    for cell in row where cell.isLive {
+      best = max(best, cell.score)
+    }
+
+    return best > 0 ? best : nil
+  }
+
+  private static func step(gap: Int, bonus: Int, previous: DPCell) -> DPCell {
+    if !previous.isLive {
+      return DPCell(score: gap + bonus + matchScore, bonus: bonus, isLive: true)
+    }
+
+    var run = max(previous.bonus, consecutiveBonus)
+    if bonus >= boundaryBonus, bonus > run {
+      run = bonus
+    }
+
+    let joined = previous.score + max(run, bonus)
+    let skipped = gap + bonus
+
+    if joined > skipped {
+      return DPCell(score: joined + matchScore, bonus: run, isLive: true)
+    }
+
+    return DPCell(score: skipped + matchScore, bonus: bonus, isLive: true)
+  }
+}
+
+private extension SearchText {
+  struct DPCell {
+    var score = 0
+    var bonus = 0
+    var isLive = false
   }
 }
 

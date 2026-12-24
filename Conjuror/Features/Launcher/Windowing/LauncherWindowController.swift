@@ -97,6 +97,26 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
       store?.deleteSelectedClipboardItem()
     }
 
+    panel.onPinClipboardItem = { [weak store] in
+      store?.togglePinSelectedClipboardItem()
+    }
+
+    panel.onCycleClipboardFilter = { [weak store] in
+      store?.cycleClipboardFilter()
+    }
+
+    panel.onPasteClipboardPlainText = { [weak store] in
+      store?.pasteSelectedClipboardItemAsPlainText()
+    }
+
+    panel.handlesEmojiCommands = { [weak store] in
+      store?.mode == .emoji
+    }
+
+    panel.onCycleEmojiSkinTone = { [weak store] in
+      store?.cycleSelectedEmojiSkinTone()
+    }
+
     panel.onOpenSettings = onOpenSettings
     panel.allowsHorizontalNavigation = { [weak store] in
       store?.mode.allowsHorizontalNavigation == true
@@ -141,7 +161,10 @@ final class LauncherWindowController: NSWindowController, NSWindowDelegate {
       previousApplication = Self.otherFrontmostApplication()
     }
 
-    store.prepareForActivation(mode: mode)
+    store.prepareForActivation(
+      mode: mode,
+      targetProcessIdentifier: previousApplication?.processIdentifier
+    )
     Self.resize(window, height: LauncherLayout.collapsedHeight)
     placeOnPreferredScreen(window)
     NSApp.unhide(nil)
