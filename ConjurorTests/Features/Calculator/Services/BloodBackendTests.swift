@@ -32,6 +32,34 @@ struct BloodBackendTests {
   }
 
   #if BLOOD_CALCULATOR
+  @Test("Searches and bare digits bypass native snapshot creation")
+  func queryRouting() throws {
+    let calculator = LauncherCalculator(arguments: enabled, locale: english)
+    let blood = try #require(calculator.blood)
+    // Touching Blood with these rates would disable it for the rest of the session.
+    let invalid = CurrencyRates(base: "USD", rates: ["EUR": .nan], fetchedAt: Date())
+    for input in ["safari", "123", " 123 ", "12 34"] {
+      #expect(calculator.evaluate(input, currencyRates: invalid) == nil)
+    }
+    #expect(calculator.evaluate("pi", currencyRates: invalid)?.copyText == "3.141592654")
+    #expect(calculator.evaluate("today - yesterday", currencyRates: invalid)?.copyText == "1 day")
+    #expect(blood.evaluate("2+3", currencyRates: nil)?.copyText == "5")
+    #expect(calculator.evaluate("1e2")?.copyText == "100")
+    #expect(calculator.evaluate("1 in") != nil)
+  }
+
+  @Test("Default target badges refresh when the local zone changes at the same offset")
+  func badgeRefresh() throws {
+    let blood = BloodBackend(locale: english)
+    let now = try #require(ISO8601DateFormatter().date(from: "2026-08-12T12:00:00Z"))
+    let london = try #require(TimeZone(identifier: "Europe/London"))
+    let lagos = try #require(TimeZone(identifier: "Africa/Lagos"))
+    for zone in [london, lagos] {
+      let result = blood.evaluate("12:00 PST", currencyRates: nil, now: now, zone: zone)
+      #expect(result?.targetBadge == zone.abbreviation(for: now))
+    }
+  }
+
   @Test("The launch flag enables native evaluation and Swift handles rejected input")
   func native() throws {
     let calculator = LauncherCalculator(arguments: enabled, locale: english)

@@ -26,7 +26,13 @@ struct LauncherCalculator {
 
   func evaluate(_ input: String, currencyRates: CurrencyRates? = nil) -> CalculatorResult? {
     #if BLOOD_CALCULATOR
-    if let result = blood?.evaluate(input, currencyRates: currencyRates) { return result }
+    // Keep digitless queries on Swift for constants and relative dates.
+    let digits = UInt8(ascii: "0")...UInt8(ascii: "9")
+    if let blood, input.utf8.contains(where: digits.contains) {
+      // Bare numbers and space-separated digits have no calculator intent.
+      if input.utf8.allSatisfy({ digits.contains($0) || $0 == UInt8(ascii: " ") }) { return nil }
+      if let result = blood.evaluate(input, currencyRates: currencyRates) { return result }
+    }
     #endif
     return fallback.evaluate(input, currencyRates: currencyRates)
   }
@@ -60,7 +66,6 @@ final class BloodBackend {
   private struct Key: Equatable {
     let zone: String
     let offset: Int
-    let badge: String
     let hour: Int64
     let rates: CurrencyRates?
   }
@@ -80,7 +85,6 @@ final class BloodBackend {
     let current = Key(
       zone: zone.identifier,
       offset: zone.secondsFromGMT(for: now),
-      badge: zone.abbreviation(for: now) ?? zone.identifier,
       hour: timestamp / 3600,
       rates: currencyRates
     )
@@ -150,7 +154,7 @@ final class BloodBackend {
     ) {
       self.now = ISO8601DateFormatter().string(from: now)
       offset = key.offset / 60
-      badge = key.badge
+      badge = zone.abbreviation(for: now) ?? zone.identifier
       self.currency = currency
       base = key.rates?.base ?? ""
       rates = key.rates?.rates ?? [:]
