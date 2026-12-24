@@ -12,6 +12,11 @@ Even if Xcode can sign and export the app, `make notarize` needs a separate
 xcrun notarytool history --keychain-profile "conjuror-notary"
 ```
 
+Keep the Mac's screen unlocked while you run this command, `store-credentials`, or
+`make notarize`, including over SSH or from a coding agent. While the screen is
+locked, `notarytool` can't read the profile and may report that it doesn't exist.
+Unlock the screen and check again before you recreate it.
+
 If the command succeeds, the Mac is ready for notarization. If it reports
 `No Keychain password item found for profile: conjuror-notary`, create the
 profile once on this Mac.
