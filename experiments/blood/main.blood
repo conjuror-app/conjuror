@@ -112,17 +112,16 @@ fn evaluate_with(input: str, ctx: Context) -> Answer fails { Invalid } {
     result
 }
 
-fn number(x: f64) -> str fails { Invalid } {
-    if !x.is_finite() { fail Invalid {} }
-    if x == 0.0 { return "0" }
-    if x.abs() <= 9007199254740992.0 && x.to_i64().to_f64() == x {
-        return "${x.to_i64()}"
-    }
-    // Round the shortest decimal spelling, as Foundation does for 1 oz in g.
-    let sign = if x < 0.0 { "-" } else { "" }
-    let parts = std.text.lower("${x.abs()}").split("e")
-    let decimal = parts[0].split(".")
-    let power = decimal[0].len().to_i64() - 1
+// Significant digits without leading or trailing zeros. The first digit has place value 10^power.
+struct Decimal {
+    digits: str
+    power: i64
+}
+
+// The shortest decimal spelling is what Foundation rounds, not the exact binary value.
+fn decimal(magnitude: f64) -> Decimal fails { Invalid } {
+    let parts = std.text.lower("$magnitude").split("e")
+    let power = parts[0].split(".")[0].len().to_i64() - 1
     if parts.len() == 2 {
         let parsed: Option<i64> = try std.num.parse_i64(parts[1].replace("+", ""))
         let .Some(exp) = parsed else { fail Invalid {} }
@@ -131,15 +130,33 @@ fn number(x: f64) -> str fails { Invalid } {
     let raw = parts[0].replace(".", "")
     let start: u64 = 0
     while start < raw.len() && raw.byte(start) == '0' { start += 1; power -= 1 }
-    let digits = raw[start..].clone()
-    if digits.len() > 10 {
-        let parsed: Option<u64> = try std.num.parse_u64(digits[0..10])
-        let .Some(n) = parsed else { fail Invalid {} }
-        let next = digits.byte(10)
-        let up = next > '5' || (next == '5' && (digits.len() > 11 || n % 2 == 1))
-        digits = if up { "${n+1}" } else { "$n" }
-        if digits.len() > 10 { power += 1 }
+    let end = raw.len()
+    while end > start && raw.byte(end-1) == '0' { end -= 1 }
+    Decimal { digits: raw[start..end].clone(), power: power }
+}
+
+// Keep at most `count` digits, rounding ties to even.
+fn round_even(mut value: Decimal, count: u64) fails { Invalid } {
+    if value.digits.len() <= count { return }
+    let parsed: Option<u64> = try std.num.parse_u64(value.digits[0..count])
+    let .Some(n) = parsed else { fail Invalid {} }
+    let next = value.digits.byte(count)
+    let up = next > '5' || (next == '5' && (value.digits.len() > count + 1 || n % 2 == 1))
+    value.digits = if up { "${n+1}" } else { "$n" }
+    if value.digits.len() > count { value.power += 1 }
+}
+
+fn number(x: f64) -> str fails { Invalid } {
+    if !x.is_finite() { fail Invalid {} }
+    if x == 0.0 { return "0" }
+    if x.abs() <= 9007199254740992.0 && x.to_i64().to_f64() == x {
+        return "${x.to_i64()}"
     }
+    let sign = if x < 0.0 { "-" } else { "" }
+    let rounded = decimal(x.abs())?
+    round_even(mut rounded, 10)?
+    let digits = move rounded.digits
+    let power = rounded.power
     let end = digits.len()
     while end > 1 && digits.byte(end-1) == '0' { end -= 1 }
     if power < -4 || power >= 10 {

@@ -90,6 +90,20 @@ struct BloodBackendTests {
     }
   }
 
+  @Test("Native currency rounding matches Swift on decimal ties")
+  func currencyRounding() {
+    let blood = BloodBackend(locale: english)
+    let swift = CalculatorEngine(locale: english)
+    let rates = CurrencyRates(base: "USD", rates: ["GBP": 0.5, "JPY": 100], fetchedAt: Date())
+    for (input, copyText) in [
+      ("123.45 USD to GBP", "61.72 GBP"), ("5 JPY to GBP", "0.02 GBP"),
+      ("-0.003125 USD to GBP", "-0.001562 GBP"), ("0.025 USD to JPY", "2 JPY"),
+    ] {
+      #expect(blood.evaluate(input, currencyRates: rates)?.copyText == copyText)
+      #expect(swift.evaluate(input, currencyRates: rates)?.copyText == copyText)
+    }
+  }
+
   @Test("Native snapshots track rate changes, removal, clock ticks and zone changes")
   func refresh() throws {
     let blood = BloodBackend(locale: english)

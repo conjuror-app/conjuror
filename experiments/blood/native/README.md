@@ -15,7 +15,7 @@ The runner copies the local Blood sources and fixture harness into a temporary d
 
 ## Verification and timing
 
-Both modes check every field and nil against Swift for 287 expressions in four contexts. Additional probes reject an incomplete snapshot, advance and reset the clock, and exercise long input and buffer reuse. The benchmark consumes all fields and checks the checksum on each batch. It measures the median of nine warmed batches per context with at least 20 ms of initial work, then averages those medians. Swift input handling, the C call, Blood evaluation, output serialization and Swift result construction are included. Open+close measures handle setup and teardown using already encoded metadata. Tick measures a separate clock update. Metadata preparation, process startup and UI work are excluded.
+Both modes check every field and nil against Swift for 292 expressions in four contexts. Additional probes reject an incomplete snapshot, advance and reset the clock, and exercise long input and buffer reuse. The benchmark consumes all fields and checks the checksum on each batch. It measures the median of nine warmed batches per context with at least 20 ms of initial work, then averages those medians. Swift input handling, the C call, Blood evaluation, output serialization and Swift result construction are included. Open+close measures handle setup and teardown using already encoded metadata. Tick measures a separate clock update. Metadata preparation, process startup and UI work are excluded.
 
 Local run against 7387fa3 with Blood 0.0.20, µs/call.
 

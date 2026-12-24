@@ -80,19 +80,19 @@ expressions. Foundation resolves the optional IANA zone name, abbreviations,
 local clock transitions from 1900 through 2199 and currency precision.
 Parsing, evaluation and formatting run independently in each engine.
 
-`cases.txt` contains 287 expressions including an intentional empty line.
+`cases.txt` contains 292 expressions including an intentional empty line.
 The runner checks exact equality of `expression`, `display`, `copyText`,
 `sourceDisplay` and `targetBadge`, including null values and rejection of the
 whole input. A difference, missing field, wrong row count or failed process
 makes the run fail. The former date and abbreviation probes are regression
-cases. The local run matched all 1,148 combinations.
+cases. The local run matched all 1,168 combinations.
 
 | Context | Local setting | Currency data | Swift rejections |
 | --- | --- | --- | ---: |
 | leap | Leap day 2024, GMT | USD base, GBP default | 72 |
-| summer | August 2026, London | EUR base, USD default, zero CAD rate | 69 |
-| winter | October 2026, London after the clock change | USD base, negative CAD rate | 76 |
-| no-rates | October 2026, Kolkata across local midnight | No rates or default | 86 |
+| summer | August 2026, London | EUR base, USD default, zero CAD rate | 70 |
+| winter | October 2026, London after the clock change | USD base, negative CAD rate | 77 |
+| no-rates | October 2026, Kolkata across local midnight | No rates or default | 91 |
 
 `calculator_tests.blood` pins representative results independently of Swift,
 including a spring clock change, changing contexts and recursion limits.
@@ -117,7 +117,7 @@ including a spring clock change, changing contexts and recursion limits.
 
 Run `python3 compare.py --benchmark` from this directory. It compiles Swift
 with `-O -whole-module-optimization` and Blood with `--release`, then checks
-all 1,148 results before timing the same binaries. Each process loads one
+all 1,168 results before timing the same binaries. Each process loads one
 context, warms up with one pass and doubles the batch size until the first
 sample takes at least 20 ms. The next eight samples use that batch size.
 The report gives the median and range of those nine batch means in µs/input.

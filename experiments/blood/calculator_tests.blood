@@ -87,6 +87,23 @@ test "changing context changes all relevant outputs without leaking state" {
     }
 }
 
+test "currency rounds decimal ties to even" {
+    provide { std.sys.Host } {
+        let .Ok(ctx) = try context("context.json") else { assert false; return }
+        ctx.rates.insert("EUR", 1.0)
+        for row in [
+            ("123.45 USD", "61.72 GBP"), ("5 JPY", "0.02 GBP"), ("1.015 USD to EUR", "1.02 EUR"),
+            ("-1234.125 USD to EUR", "-1234.12 EUR"), ("9.995 USD to EUR", "10.00 EUR"),
+            ("250 USD to JPY", "25000 JPY"), ("0.025 USD to JPY", "2 JPY"), ("0.015 USD to EUR", "0.02 EUR"),
+            ("0.005 USD to EUR", "0.005 EUR"),
+            ("0.0015625 USD to EUR", "0.001562 EUR"), ("0 USD to EUR", "0.00 EUR"), ("10^20 USD to EUR", "100000000000000000000.00 EUR"),
+        ] {
+            let .Ok(result) = try evaluate_with(row.0, ctx) else { assert false; return }
+            assert result.copyText == row.1
+        }
+    }
+}
+
 test "calendar days and elapsed hours differ across a spring transition" {
     provide { std.sys.Host } {
         let .Ok(ctx) = try context("context.json") else { assert false; return }
