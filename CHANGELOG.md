@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0 alpha (27)
+
+- Reduced the work the calculator does for each expression by reusing formatters and skipping checks that can’t match.
+- Fixed Retry in Files mode so it searches again with the query you typed.
+- Fixed emoji searches made up only of punctuation matching every emoji.
+- Alias and keyword errors now list every reserved prefix, including `?` and `#`.
+
 ## 1.0 alpha (26)
 
 - Matched the Apps pill’s contrast to the other launcher modes and removed its Tab hint. Tab still switches modes.
