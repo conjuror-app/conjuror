@@ -2,9 +2,39 @@ import Carbon.HIToolbox
 import Foundation
 import Synchronization
 
+@_silgen_name("CopySymbolicHotKeys")
+private func carbonCopySymbolicHotKeys(
+  _ outHotKeys: UnsafeMutablePointer<Unmanaged<CFArray>?>
+)
+  -> OSStatus
+
 final class GlobalHotKey {
   private static let signature: OSType = 0x434F_4E4A
   private static let lastIdentifier = Atomic<UInt32>(0)
+
+  private static func isDisabledSymbolicHotKey(keyCode: UInt32, modifiers: UInt32) -> Bool {
+    var arrayRef: Unmanaged<CFArray>?
+    guard carbonCopySymbolicHotKeys(&arrayRef) == noErr,
+      let array = arrayRef?.takeRetainedValue() as? [[String: Any]]
+    else { return false }
+
+    var foundDisabled = false
+    for entry in array {
+      guard
+        let entryCode = entry[kHISymbolicHotKeyCode as String] as? UInt32,
+        let entryModifiers = entry[kHISymbolicHotKeyModifiers as String] as? UInt32,
+        entryCode == keyCode,
+        entryModifiers == modifiers
+      else { continue }
+
+      if (entry[kHISymbolicHotKeyEnabled as String] as? Bool) == true {
+        return false
+      }
+      foundDisabled = true
+    }
+
+    return foundDisabled
+  }
 
   private var eventHandler: EventHandlerRef?
   private var hotKey: EventHotKeyRef?
@@ -61,14 +91,30 @@ final class GlobalHotKey {
     }
 
     let hotKeyID = EventHotKeyID(signature: Self.signature, id: identifier)
-    let registrationStatus = RegisterEventHotKey(
+    var registrationStatus = RegisterEventHotKey(
       configuration.keyCode,
       configuration.modifiers,
       hotKeyID,
       GetApplicationEventTarget(),
-      0,
+      OptionBits(kEventHotKeyExclusive),
       &hotKey
     )
+
+    if registrationStatus == OSStatus(eventHotKeyExistsErr),
+      Self.isDisabledSymbolicHotKey(
+        keyCode: configuration.keyCode,
+        modifiers: configuration.modifiers
+      )
+    {
+      registrationStatus = RegisterEventHotKey(
+        configuration.keyCode,
+        configuration.modifiers,
+        hotKeyID,
+        GetApplicationEventTarget(),
+        0,
+        &hotKey
+      )
+    }
 
     guard registrationStatus == noErr else {
       if let eventHandler {
@@ -103,6 +149,9 @@ private enum GlobalHotKeyError: LocalizedError {
     case let .installEventHandler(status):
       return "Couldn’t install the keyboard event handler (OSStatus \(status))."
     case let .registerHotKey(displayName, status):
+      if status == OSStatus(eventHotKeyExistsErr) {
+        return "\(displayName) is already in use by another app."
+      }
       return "\(displayName) is already in use or unavailable (OSStatus \(status))."
     }
   }

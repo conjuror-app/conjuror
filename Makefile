@@ -21,7 +21,7 @@ CLOSE_PAREN := )
 # pgrep/pkill take a regex, so escape the parentheses in "(Dev)".
 DEBUG_EXECUTABLE_PATTERN := $(subst $(OPEN_PAREN),\$(OPEN_PAREN),$(subst $(CLOSE_PAREN),\$(CLOSE_PAREN),$(DEBUG_APP)))/Contents/MacOS/Conjuror
 
-.PHONY: all build run test archive notarize export zip generate-emoji format lint clean
+.PHONY: all build run test snapshots archive notarize export zip generate-emoji format lint clean
 
 all: build
 
@@ -36,6 +36,10 @@ run:
 
 test:
 	$(XCODEBUILD) $(XCODEBUILD_ARGS) test
+
+snapshots:
+	$(XCODEBUILD) $(XCODEBUILD_ARGS) -configuration Debug build
+	"$(DEBUG_APP)/Contents/MacOS/Conjuror" --snap-all "$(DERIVED_DATA_PATH)/captures"
 
 archive:
 	rm -rf "$(ARCHIVE_PATH)"

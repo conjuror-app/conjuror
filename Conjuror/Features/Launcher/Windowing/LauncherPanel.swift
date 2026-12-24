@@ -11,6 +11,11 @@ final class LauncherPanel: NSPanel {
   var onRunningApplicationCommand: ((RunningApplicationCommand) -> Void)?
   var handlesClipboardCommands: (() -> Bool)?
   var onDeleteClipboardItem: (() -> Void)?
+  var onPinClipboardItem: (() -> Void)?
+  var onCycleClipboardFilter: (() -> Void)?
+  var onPasteClipboardPlainText: (() -> Void)?
+  var handlesEmojiCommands: (() -> Bool)?
+  var onCycleEmojiSkinTone: (() -> Void)?
   var onOpenSettings: (() -> Void)?
   var onTerminate: (() -> Void) = { NSApp.terminate(nil) }
 
@@ -33,6 +38,17 @@ final class LauncherPanel: NSPanel {
       onRevealSelection?()
     } else if LauncherKeyboardNavigation.opensWebSearch(keyCode: keyCode, modifiers: modifiers) {
       onOpenWebSearch?()
+    } else if handlesClipboardCommands?() == true,
+      LauncherKeyboardNavigation.pastesAsPlainText(keyCode: keyCode, modifiers: modifiers)
+    {
+      onPasteClipboardPlainText?()
+    } else if handlesEmojiCommands?() == true,
+      LauncherKeyboardNavigation.cyclesEmojiSkinTone(
+        charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+        modifiers: modifiers
+      )
+    {
+      onCycleEmojiSkinTone?()
     } else if let direction = LauncherKeyboardNavigation.direction(
       forKeyCode: keyCode,
       modifiers: modifiers,
@@ -60,15 +76,34 @@ final class LauncherPanel: NSPanel {
       return true
     }
 
-    if handlesClipboardCommands?() == true,
-      LauncherKeyboardNavigation.deletesClipboardItem(
+    if handlesClipboardCommands?() == true {
+      if LauncherKeyboardNavigation.deletesClipboardItem(
+        keyCode: event.keyCode,
         charactersIgnoringModifiers: event.charactersIgnoringModifiers,
         modifiers: modifiers
-      )
-    {
-      onDeleteClipboardItem?()
+      ) {
+        onDeleteClipboardItem?()
 
-      return true
+        return true
+      }
+
+      if LauncherKeyboardNavigation.togglesClipboardPin(
+        charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+        modifiers: modifiers
+      ) {
+        onPinClipboardItem?()
+
+        return true
+      }
+
+      if LauncherKeyboardNavigation.cyclesClipboardFilter(
+        charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+        modifiers: modifiers
+      ) {
+        onCycleClipboardFilter?()
+
+        return true
+      }
     }
 
     if modifiers == .command {

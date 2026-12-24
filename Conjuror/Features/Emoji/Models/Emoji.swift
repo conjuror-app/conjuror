@@ -43,6 +43,27 @@ struct Emoji: Identifiable, Hashable, Sendable {
     }
   }
 
+  static func skinToneCycle(for emoji: Emoji) -> [Emoji] {
+    guard let base = byBaseName[emoji.baseName] else { return [] }
+    let variants = EmojiSkinTone.modifierNames.compactMap {
+      skinToneVariants[skinToneKey(baseName: base.name, modifierName: $0)]
+    }
+    guard !variants.isEmpty else { return [] }
+    return [base] + variants
+  }
+
+  static func nextSkinTone(for emoji: Emoji) -> Emoji? {
+    let cycle = skinToneCycle(for: emoji)
+    guard !cycle.isEmpty else { return nil }
+    guard let index = cycle.firstIndex(of: emoji) else { return cycle.first }
+    return cycle[(index + 1) % cycle.count]
+  }
+
+  private static let byBaseName = Dictionary(
+    catalog.filter { !$0.hasSkinTone }.map { ($0.name, $0) },
+    uniquingKeysWith: { first, _ in first }
+  )
+
   private static func skinToneKey(baseName: String, modifierName: String) -> String {
     "\(baseName)\0\(modifierName)"
   }
@@ -52,6 +73,10 @@ struct Emoji: Identifiable, Hashable, Sendable {
   let keywords: [String]
 
   var id: String { value }
+
+  var supportsSkinToneCycling: Bool {
+    !Self.skinToneCycle(for: self).isEmpty
+  }
 
   var baseName: String {
     guard let separator = name.range(of: ": ") else { return name }

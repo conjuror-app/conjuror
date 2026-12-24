@@ -21,6 +21,7 @@
           "children": [
             { "path": "AppController.swift", "target-membership": [ "Conjuror/compile-sources" ] },
             { "path": "ConjurorApp.swift", "target-membership": [ "Conjuror/compile-sources" ] },
+            { "path": "SnapshotRunner.swift", "target-membership": [ "Conjuror/compile-sources" ] },
           ],
         }, {
           "kind": "group",
@@ -110,6 +111,7 @@
                     { "path": "ClipboardMonitor.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "ClipboardPaster.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "ClipboardSearchIndex.swift", "target-membership": [ "Conjuror/compile-sources" ] },
+                    { "path": "ClipboardTextRecognizer.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
                 }, {
                   "kind": "group",
@@ -121,6 +123,7 @@
                   "kind": "group",
                   "path": "Views",
                   "children": [
+                    { "path": "ClipboardDetailPane.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "ClipboardResultRow.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
                 },
@@ -390,6 +393,7 @@
                   "children": [
                     { "path": "SystemAppleEvents.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "SystemCommandRunner.swift", "target-membership": [ "Conjuror/compile-sources" ] },
+                    { "path": "WindowManager.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                   ],
                 }, {
                   "kind": "group",
@@ -420,6 +424,7 @@
               "path": "Persistence",
               "children": [
                 { "path": "AppDirectories.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
+                { "path": "QueryHistoryStore.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                 { "path": "RecencyStore.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                 { "path": "UserDefaultsKey.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
               ],
@@ -642,6 +647,7 @@
               "path": "Persistence",
               "children": [
                 { "path": "AppDirectoriesTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
+                { "path": "QueryHistoryStoreTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
                 { "path": "RecencyStoreTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
               ],
             },

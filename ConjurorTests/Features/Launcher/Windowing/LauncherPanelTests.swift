@@ -32,18 +32,27 @@ struct LauncherPanelTests {
     var actions = [String]()
     panel.onOpenSettings = { actions.append("settings") }
     panel.onDeleteClipboardItem = { actions.append("delete") }
+    panel.onPinClipboardItem = { actions.append("pin") }
+    panel.onCycleClipboardFilter = { actions.append("filter") }
+    panel.onPasteClipboardPlainText = { actions.append("plain") }
+    panel.onCycleEmojiSkinTone = { actions.append("tone") }
     panel.onOpenWebSearch = { actions.append("search") }
     let delete = keyEvent("x", modifiers: .control)
     #expect(!panel.performKeyEquivalent(with: delete))
     panel.handlesClipboardCommands = { true }
     #expect(panel.performKeyEquivalent(with: delete))
+    #expect(panel.performKeyEquivalent(with: keyEvent(".", modifiers: .command)))
+    #expect(panel.performKeyEquivalent(with: keyEvent("p", modifiers: .command)))
+    panel.sendEvent(keyEvent("\r", keyCode: UInt16(kVK_Return), modifiers: .shift))
+    panel.handlesEmojiCommands = { true }
+    panel.sendEvent(keyEvent("t", modifiers: .option))
     #expect(panel.performKeyEquivalent(with: keyEvent(",", modifiers: [.command, .capsLock])))
     for repeating in [false, true] {
       panel.sendEvent(
         keyEvent("\r", keyCode: UInt16(kVK_Return), modifiers: .option, repeating: repeating)
       )
     }
-    #expect(actions == ["delete", "settings", "search"])
+    #expect(actions == ["delete", "pin", "filter", "plain", "tone", "settings", "search"])
   }
 
   @MainActor

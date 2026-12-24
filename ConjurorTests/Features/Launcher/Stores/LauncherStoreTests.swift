@@ -398,10 +398,14 @@ struct LauncherStoreTests {
       launchApplication: launchApplication,
       launchHistory: launchHistory
         ?? RecencyStore.applicationLaunches(userDefaults: makeTestUserDefaults()),
+      applicationQueryHistory: QueryHistoryStore.applicationLaunches(
+        userDefaults: makeTestUserDefaults()
+      ),
       shortcutCatalog: shortcutCatalog ?? MutableShortcutCatalog(current: shortcuts),
       runShortcut: runShortcut,
       shortcutRunHistory: shortcutRunHistory
         ?? RecencyStore.shortcutRuns(userDefaults: makeTestUserDefaults()),
+      shortcutQueryHistory: QueryHistoryStore.shortcutRuns(userDefaults: makeTestUserDefaults()),
       performSystemCommand: performSystemCommand,
       emojiHistory: emojiHistory ?? EmojiHistoryStore(userDefaults: makeTestUserDefaults()),
       revealInFinder: revealInFinder,

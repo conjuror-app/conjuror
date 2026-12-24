@@ -42,8 +42,10 @@ final class LauncherStore: ObservableObject {
   @Published private(set) var fileSearchErrorMessage: String?
   @Published private(set) var filteredSystemCommands = [SystemCommand]()
   @Published private(set) var filteredClipboardItems = [ClipboardItem]()
+  @Published private(set) var clipboardFilterKind: ClipboardItemKind = .all
   @Published private(set) var armedCommand: SystemCommand?
   @Published private(set) var filteredRunningApplications = [RunningApplication]()
+  @Published private(set) var runningApplicationPaths = Set<String>()
   @Published private(set) var pendingConfirmation: RunningApplicationConfirmation?
   @Published private(set) var selectedResultID: LauncherResultID?
   @Published private(set) var selectionScrollRequest = 0
@@ -74,14 +76,33 @@ final class LauncherStore: ObservableObject {
     pastesIntoPreviousApp ? "Paste" : "Copy"
   }
 
+  var isClipboardHistoryEmpty: Bool {
+    clipboardHistory.items.isEmpty
+  }
+
+  var isClipboardRecordingPaused: Bool {
+    settingsStore.isClipboardRecordingPaused
+  }
+
+  func clipboardFullText(for item: ClipboardItem) -> String {
+    clipboardHistory.fullText(for: item)
+  }
+
+  func clipboardPreviewImageData(for item: ClipboardItem) -> Data? {
+    clipboardHistory.previewImageData(for: item)
+  }
+
   var displayedEmoji: [Emoji] {
-    let emoji = preferredEmoji
+    let emoji = preferredEmoji.map { emojiToneOverrides[$0.baseName] ?? $0 }
 
     guard query.isEmpty else { return emoji }
 
     let recentIDs = Set(recentEmoji.map(\.id))
+    let recentBaseNames = Set(recentEmoji.map(\.baseName))
+    let overriddenRecent = recentEmoji.map { emojiToneOverrides[$0.baseName] ?? $0 }
 
-    return recentEmoji + emoji.filter { !recentIDs.contains($0.id) }
+    return overriddenRecent
+      + emoji.filter { !recentIDs.contains($0.id) && !recentBaseNames.contains($0.baseName) }
   }
 
   var selectedClipboardItem: ClipboardItem? {
@@ -120,10 +141,12 @@ final class LauncherStore: ObservableObject {
   private let catalog: ApplicationCatalogLoading
   private let calculator: CalculatorEngine
   private let writeToClipboard: @MainActor (String) -> Void
+  private let onPasteboardChange: @MainActor (Int) -> Void
+  private let restoreClipboardItem: (@MainActor (ClipboardItem, Bool) -> Int?)?
   private let launchApplication: @MainActor (InstalledApplication) async throws -> Void
   private let shortcutCatalog: ShortcutCatalogLoading
   private let runShortcut: @MainActor (AppleShortcut) async throws -> Void
-  private let performSystemCommand: @MainActor (SystemCommand) async throws -> Void
+  private let performSystemCommand: (@MainActor (SystemCommand) async throws -> Void)?
   private let revealInFinder: @MainActor (URL) -> Void
   private let runningApplicationController: RunningApplicationControlling
   private let openQuicklink: @MainActor (URL, Quicklink.Target) async throws -> Void
@@ -149,12 +172,14 @@ final class LauncherStore: ObservableObject {
   private var quicklinkUses: [String: Date]
   private var subscriptions = Set<AnyCancellable>()
   private var emojiIndex: EmojiRanker.Index?
+  @Published private var emojiToneOverrides = [String: Emoji]()
   private var hasShownCachedShortcuts = false
   private var runningShortcutIDs = Set<AppleShortcut.ID>()
   private var lastPointerLocation: NSPoint?
   private var runningApplicationIndex: SearchIndex<RunningApplication>?
   private var runningApplicationObservation: AnyObject?
   private var clipboardIndex = ClipboardSearchIndex(items: [])
+  private(set) var targetProcessIdentifier: pid_t?
   @Published private var actionError: ActionError?
 
   private var preferredEmoji: [Emoji] {
@@ -203,15 +228,18 @@ final class LauncherStore: ObservableObject {
     chatModel: ChatModel = LocalChatModel(),
     catalog: ApplicationCatalogLoading = ApplicationCatalog(),
     calculator: CalculatorEngine = CalculatorEngine(),
-    writeToClipboard: @escaping @MainActor (String) -> Void = Pasteboard.write,
+    writeToClipboard: @escaping @MainActor (String) -> Void = Pasteboard.writeIgnoringResult,
+    onPasteboardChange: @escaping @MainActor (Int) -> Void = { _ in },
+    restoreClipboardItem: (@MainActor (ClipboardItem, Bool) -> Int?)? = nil,
     launchApplication: @escaping @MainActor (InstalledApplication) async throws -> Void =
       ApplicationLauncher().open,
     launchHistory: RecencyStore = .applicationLaunches(),
+    applicationQueryHistory: QueryHistoryStore = .applicationLaunches(),
     shortcutCatalog: ShortcutCatalogLoading = ShortcutCatalog(),
     runShortcut: @escaping @MainActor (AppleShortcut) async throws -> Void = ShortcutRunner().run,
     shortcutRunHistory: RecencyStore = .shortcutRuns(),
-    performSystemCommand: @escaping @MainActor (SystemCommand) async throws -> Void =
-      SystemCommandRunner().run,
+    shortcutQueryHistory: QueryHistoryStore = .shortcutRuns(),
+    performSystemCommand: (@MainActor (SystemCommand) async throws -> Void)? = nil,
     emojiHistory: EmojiHistoryStore = EmojiHistoryStore(),
     revealInFinder: @escaping @MainActor (URL) -> Void = {
       NSWorkspace.shared.activateFileViewerSelecting([$0])
@@ -231,15 +259,26 @@ final class LauncherStore: ObservableObject {
     self.catalog = catalog
     self.calculator = calculator
     self.writeToClipboard = writeToClipboard
+    self.onPasteboardChange = onPasteboardChange
+    self.restoreClipboardItem = restoreClipboardItem
     self.launchApplication = launchApplication
     self.shortcutCatalog = shortcutCatalog
     self.runShortcut = runShortcut
     self.performSystemCommand = performSystemCommand
     self.emojiHistory = emojiHistory
     self.revealInFinder = revealInFinder
-    applicationController = RankedCatalog(history: launchHistory)
-    shortcutController = RankedCatalog(history: shortcutRunHistory)
-    systemCommandController = RankedCatalog(history: launchHistory)
+    applicationController = RankedCatalog(
+      history: launchHistory,
+      queryHistory: applicationQueryHistory
+    )
+    shortcutController = RankedCatalog(
+      history: shortcutRunHistory,
+      queryHistory: shortcutQueryHistory
+    )
+    systemCommandController = RankedCatalog(
+      history: launchHistory,
+      queryHistory: applicationQueryHistory
+    )
     systemCommandController.replace(SystemCommand.allCases)
     fileController = LauncherFileController(searcher: fileSearcher)
     self.runningApplicationController = runningApplicationController
@@ -401,6 +440,12 @@ final class LauncherStore: ObservableObject {
     applicationAliases[application.persistenceKey]
   }
 
+  func isApplicationRunning(_ application: InstalledApplication) -> Bool {
+    guard !application.isSystemSettingsItem else { return false }
+
+    return runningApplicationPaths.contains(application.persistenceKey)
+  }
+
   func select(_ id: LauncherResultID) {
     if id != selectedResultID { armedCommand = nil }
 
@@ -502,15 +547,22 @@ final class LauncherStore: ObservableObject {
   func open(_ application: InstalledApplication) {
     selectedResultID = .application(application.id)
     actionError = nil
+    let launchQuery = query
     onEvent(.launchStarted)
 
     let launchApplication = launchApplication
+    let shouldFollowCursor =
+      settingsStore.followsActivatedApplicationCursor && !application.isSystemSettingsItem
+    let targetPath = application.url.canonicalFileURL.path
     perform(
       operation: { try await launchApplication(application) },
       onSuccess: { [weak self] in
         guard let self else { return }
 
-        applicationController.record(key: application.persistenceKey)
+        if shouldFollowCursor {
+          CursorFollower.shared.followApplication(atPath: targetPath)
+        }
+        applicationController.record(key: application.persistenceKey, query: launchQuery)
         query = ""
       },
       onFailure: { [weak self] error in
@@ -583,31 +635,83 @@ final class LauncherStore: ObservableObject {
       return
     }
 
-    choose(emoji)
+    let targetPID = targetProcessIdentifier
+    recordChosenEmoji(emoji)
     onEvent(.emojiPasted)
-    clipboardPaster.paste()
+    clipboardPaster.insertText(emoji.value, targetPID: targetPID)
   }
 
   func copy(_ emoji: Emoji) {
-    choose(emoji)
+    writeToClipboard(emoji.value)
+    recordChosenEmoji(emoji)
     onEvent(.emojiCopied)
   }
 
-  func paste(_ item: ClipboardItem) {
+  func paste(_ item: ClipboardItem, plainTextOnly: Bool = false) {
     guard clipboardPaster.canPaste else {
-      copy(item)
+      copy(item, plainTextOnly: plainTextOnly)
 
       return
     }
 
-    restoreToClipboard(item)
+    let targetPID = targetProcessIdentifier
+    let expectedChangeCount = restoreToClipboard(item, plainTextOnly: plainTextOnly)
     onEvent(.clipboardItemPasted)
-    clipboardPaster.paste()
+    clipboardPaster.paste(targetPID: targetPID, expectedChangeCount: expectedChangeCount)
   }
 
-  func copy(_ item: ClipboardItem) {
-    restoreToClipboard(item)
+  func copy(_ item: ClipboardItem, plainTextOnly: Bool = false) {
+    _ = restoreToClipboard(item, plainTextOnly: plainTextOnly)
     onEvent(.clipboardItemCopied)
+  }
+
+  func pasteSelectedClipboardItemAsPlainText() {
+    guard mode == .clipboard, let item = selectedClipboardItem else { return }
+
+    if case .text = item.content {
+      paste(item, plainTextOnly: true)
+    } else {
+      paste(item)
+    }
+  }
+
+  func copyOCRTextFromSelectedClipboardItem() {
+    guard mode == .clipboard, let item = selectedClipboardItem,
+      case .image = item.content,
+      !item.ocrText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    else { return }
+
+    copy(item, plainTextOnly: true)
+  }
+
+  func togglePinSelectedClipboardItem() {
+    guard mode == .clipboard, let item = selectedClipboardItem else { return }
+
+    clipboardHistory.togglePin(id: item.id)
+    selectedResultID = .clipboardItem(item.id)
+    selectionScrollRequest &+= 1
+  }
+
+  func setClipboardFilter(_ kind: ClipboardItemKind) {
+    guard clipboardFilterKind != kind else { return }
+
+    clipboardFilterKind = kind
+    refreshClipboardItems()
+    selectFirstResult()
+  }
+
+  func cycleClipboardFilter() {
+    setClipboardFilter(clipboardFilterKind.next)
+  }
+
+  func cycleSelectedEmojiSkinTone() {
+    guard mode == .emoji,
+      let current = selectedEmoji,
+      let next = Emoji.nextSkinTone(for: current)
+    else { return }
+
+    emojiToneOverrides[current.baseName] = next
+    selectedResultID = .emoji(next.id)
   }
 
   func deleteSelectedClipboardItem() {
@@ -653,6 +757,7 @@ final class LauncherStore: ObservableObject {
 
     selectedResultID = .shortcut(shortcut.id)
     actionError = nil
+    let launchQuery = query
     onEvent(.shortcutRunStarted)
 
     let runShortcut = runShortcut
@@ -664,7 +769,7 @@ final class LauncherStore: ObservableObject {
       onSuccess: { [weak self] in
         guard let self else { return }
 
-        shortcutController.record(key: shortcut.persistenceKey)
+        shortcutController.record(key: shortcut.persistenceKey, query: launchQuery)
         query = ""
       },
       onFailure: { [weak self] error in
@@ -687,16 +792,24 @@ final class LauncherStore: ObservableObject {
 
     armedCommand = nil
     actionError = nil
+    let launchQuery = query
     onEvent(.systemCommandStarted)
 
     let mode = mode
+    let targetPID = targetProcessIdentifier
     let performSystemCommand = performSystemCommand
     perform(
-      operation: { try await performSystemCommand(command) },
+      operation: {
+        if let performSystemCommand {
+          try await performSystemCommand(command)
+        } else {
+          try await SystemCommandRunner().run(command, targetProcessIdentifier: targetPID)
+        }
+      },
       onSuccess: { [weak self] in
         guard let self else { return }
 
-        applicationController.record(key: command.persistenceKey)
+        applicationController.record(key: command.persistenceKey, query: launchQuery)
         systemCommandController.reloadHistory()
         query = ""
       },
@@ -796,8 +909,15 @@ final class LauncherStore: ObservableObject {
     actionError = nil
   }
 
-  func prepareForActivation(mode requestedMode: LauncherMode? = nil) {
+  func prepareForActivation(
+    mode requestedMode: LauncherMode? = nil,
+    targetProcessIdentifier: pid_t? = nil
+  ) {
     armedCommand = nil
+    emojiToneOverrides.removeAll()
+    CursorFollower.shared.cancel()
+    self.targetProcessIdentifier = targetProcessIdentifier
+    refreshRunningApplicationPaths()
 
     if let requestedMode {
       actionError = nil
@@ -844,9 +964,13 @@ final class LauncherStore: ObservableObject {
     let mode = settingsStore.isEnabled(mode) ? mode : .applications
     if self.mode == .chat { chat.stop() }
     if mode == .chat { chat.checkAvailability() }
+    emojiToneOverrides.removeAll()
     self.mode = mode
     pendingConfirmation = nil
 
+    if mode == .clipboard {
+      clipboardFilterKind = .all
+    }
     if mode == .running {
       startRunningApplications()
     } else {
@@ -968,8 +1092,7 @@ final class LauncherStore: ObservableObject {
     }
   }
 
-  private func choose(_ emoji: Emoji) {
-    writeToClipboard(emoji.value)
+  private func recordChosenEmoji(_ emoji: Emoji) {
     emojiHistory.record(emoji)
     recentEmoji = Self.emoji(for: emojiHistory.load())
     transition(to: .applications)
@@ -1090,6 +1213,22 @@ final class LauncherStore: ObservableObject {
     filteredRunningApplications = []
   }
 
+  private func refreshRunningApplicationPaths() {
+    let ownProcessIdentifier = ProcessInfo.processInfo.processIdentifier
+    runningApplicationPaths = Set(
+      runningApplicationController.candidates().compactMap { candidate in
+        guard candidate.isRegular,
+          !candidate.isTerminated,
+          candidate.processIdentifier != ownProcessIdentifier
+        else {
+          return nil
+        }
+
+        return candidate.bundleURL?.canonicalFileURL.path
+      }
+    )
+  }
+
   private func reloadRunningApplications() {
     guard mode == .running, runningApplicationObservation != nil else { return }
 
@@ -1144,10 +1283,24 @@ final class LauncherStore: ObservableObject {
     filteredShortcuts = shortcutController.ranked(query: query)
   }
 
-  private func restoreToClipboard(_ item: ClipboardItem) {
-    writeToClipboard(item.text)
-    clipboardHistory.record(item.text, source: item.source)
+  private func restoreToClipboard(_ item: ClipboardItem, plainTextOnly: Bool = false) -> Int? {
+    let resultingChangeCount: Int?
+    if let restoreClipboardItem {
+      resultingChangeCount = restoreClipboardItem(item, plainTextOnly)
+    } else {
+      let changeCountBefore = NSPasteboard.general.changeCount
+      writeToClipboard(clipboardHistory.fullText(for: item))
+      let changeCountAfter = NSPasteboard.general.changeCount
+      resultingChangeCount = changeCountAfter != changeCountBefore ? changeCountAfter : nil
+    }
+
+    if let resultingChangeCount {
+      onPasteboardChange(resultingChangeCount)
+    }
+    clipboardHistory.bumpTimestamp(for: item)
     transition(to: .applications)
+
+    return resultingChangeCount
   }
 
   private func replaceClipboardItems(with items: [ClipboardItem]) {
@@ -1162,7 +1315,7 @@ final class LauncherStore: ObservableObject {
   private func refreshClipboardItems() {
     guard mode == .clipboard else { return }
 
-    filteredClipboardItems = clipboardIndex.matches(for: query)
+    filteredClipboardItems = clipboardIndex.matches(for: query, kind: clipboardFilterKind)
   }
 
   private func refreshSystemCommands() {

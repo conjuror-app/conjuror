@@ -19,8 +19,14 @@ final class SettingsStore: ObservableObject {
     static let isClipboardHistoryEnabled = UserDefaultsKey<Bool>(
       "settings.isClipboardHistoryEnabled"
     )
+    static let isClipboardRecordingPaused = UserDefaultsKey<Bool>(
+      "settings.isClipboardRecordingPaused"
+    )
     static let clipboardHistoryRetention = UserDefaultsKey<String>(
       "settings.clipboardHistoryRetention"
+    )
+    static let followsActivatedApplicationCursor = UserDefaultsKey<Bool>(
+      "settings.followsActivatedApplicationCursor"
     )
     static let excludedApplications = UserDefaultsKey<[String: String]>(
       "settings.excludedApplications"
@@ -101,7 +107,9 @@ final class SettingsStore: ObservableObject {
   @Published private(set) var isEmojiModeEnabled: Bool
   @Published private(set) var isShortcutsModeEnabled: Bool
   @Published private(set) var isClipboardHistoryEnabled: Bool
+  @Published private(set) var isClipboardRecordingPaused: Bool
   @Published private(set) var clipboardHistoryRetention: ClipboardHistoryRetention
+  @Published private(set) var followsActivatedApplicationCursor: Bool
   @Published private(set) var excludedApplications: [String: String]
   @Published private(set) var showsSystemSettingsItems: Bool
   @Published private(set) var showsSystemCommands: Bool
@@ -160,9 +168,12 @@ final class SettingsStore: ObservableObject {
     isEmojiModeEnabled = userDefaults.value(for: Key.isEmojiModeEnabled) ?? true
     isShortcutsModeEnabled = userDefaults.value(for: Key.isShortcutsModeEnabled) ?? true
     isClipboardHistoryEnabled = userDefaults.value(for: Key.isClipboardHistoryEnabled) ?? false
+    isClipboardRecordingPaused = userDefaults.value(for: Key.isClipboardRecordingPaused) ?? false
     clipboardHistoryRetention =
       userDefaults.value(for: Key.clipboardHistoryRetention)
       .flatMap(ClipboardHistoryRetention.init(rawValue:)) ?? .default
+    followsActivatedApplicationCursor =
+      userDefaults.value(for: Key.followsActivatedApplicationCursor) ?? false
     excludedApplications = userDefaults.value(for: Key.excludedApplications) ?? [:]
     showsSystemSettingsItems = userDefaults.value(for: Key.showsSystemSettingsItems) ?? true
     let showsSystemCommands = userDefaults.value(for: Key.showsSystemCommands) ?? true
@@ -263,9 +274,19 @@ final class SettingsStore: ObservableObject {
     refreshEnabledModes()
   }
 
+  func setClipboardRecordingPaused(_ isPaused: Bool) {
+    isClipboardRecordingPaused = isPaused
+    userDefaults.set(isPaused, for: Key.isClipboardRecordingPaused)
+  }
+
   func setClipboardHistoryRetention(_ retention: ClipboardHistoryRetention) {
     clipboardHistoryRetention = retention
     userDefaults.set(retention.rawValue, for: Key.clipboardHistoryRetention)
+  }
+
+  func setFollowsActivatedApplicationCursor(_ followsCursor: Bool) {
+    followsActivatedApplicationCursor = followsCursor
+    userDefaults.set(followsCursor, for: Key.followsActivatedApplicationCursor)
   }
 
   func excludeApplication(_ application: InstalledApplication) {

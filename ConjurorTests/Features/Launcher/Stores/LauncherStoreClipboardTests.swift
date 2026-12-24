@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import Conjuror
@@ -106,7 +107,7 @@ extension LauncherStoreTests {
 
   @Test("Deleting an item selects the one after it")
   func testDeleteClipboardItem() {
-    let history = ClipboardHistoryStore(fileURL: nil)
+    let history = ClipboardHistoryStore(directoryURL: nil)
     for text in ["third", "second", "first"] { history.record(text, source: nil) }
     let store = makeClipboardStore(history: history)
     store.updateQuery("#")
@@ -116,6 +117,61 @@ extension LauncherStoreTests {
 
     #expect(history.items.map(\.text) == ["first", "third"])
     #expect(store.selectedResultID == .clipboardItem(history.items[1].id))
+  }
+
+  @Test("Pinning sorts items first and type filter narrows results")
+  func testPinningAndTypeFilter() throws {
+    let history = ClipboardHistoryStore(directoryURL: nil)
+    let color = try #require(history.record("#FF723E", source: nil))
+    let link = try #require(
+      history.record(
+        "https://example.com",
+        source: ClipboardSource(name: "Safari", bundleIdentifier: "com.apple.Safari")
+      )
+    )
+    let note = try #require(history.record("plain note", source: nil))
+    let store = makeClipboardStore(history: history)
+    store.updateQuery("#")
+
+    #expect(store.filteredClipboardItems.map(\.id) == [note.id, link.id, color.id])
+
+    store.select(.clipboardItem(color.id))
+    store.togglePinSelectedClipboardItem()
+    #expect(store.filteredClipboardItems.map(\.id) == [color.id, note.id, link.id])
+
+    store.setClipboardFilter(.links)
+    #expect(store.filteredClipboardItems.map(\.id) == [link.id])
+
+    store.setClipboardFilter(.all)
+    store.query = "safari"
+    #expect(store.filteredClipboardItems.map(\.id) == [link.id])
+  }
+
+  @Test("Shift-Return pastes text items as plain text")
+  func testPasteAsPlainText() throws {
+    let history = ClipboardHistoryStore(directoryURL: nil)
+    let rtf = Data("{\\rtf1 hello}".utf8)
+    _ = try #require(history.record(.text("hello", formats: ["public.rtf": rtf]), source: nil))
+    var restoredPlainFlags = [Bool]()
+    let paster = ClipboardPasterStub()
+    let settings = SettingsStore(userDefaults: makeTestUserDefaults())
+    settings.setClipboardHistoryEnabled(true)
+    let store = LauncherStore(
+      settingsStore: settings,
+      restoreClipboardItem: { _, plainOnly in
+        restoredPlainFlags.append(plainOnly)
+        return 10
+      },
+      clipboardHistory: history,
+      clipboardPaster: paster
+    )
+    store.updateQuery("#")
+
+    store.pasteSelectedClipboardItemAsPlainText()
+
+    #expect(restoredPlainFlags == [true])
+    #expect(paster.pasteCount == 1)
+    #expect(paster.lastExpectedChangeCount == 10)
   }
 
   private func makeClipboardStore(
@@ -141,12 +197,23 @@ extension LauncherStoreTests {
 final class ClipboardPasterStub: ClipboardPasting {
   let canPaste: Bool
   private(set) var pasteCount = 0
+  private(set) var lastPasteTargetPID: pid_t?
+  private(set) var lastExpectedChangeCount: Int?
+  private(set) var insertedTexts = [String]()
+  private(set) var lastInsertTargetPID: pid_t?
 
   init(canPaste: Bool = true) {
     self.canPaste = canPaste
   }
 
-  func paste() {
+  func paste(targetPID: pid_t?, expectedChangeCount: Int?) {
     pasteCount += 1
+    lastPasteTargetPID = targetPID
+    lastExpectedChangeCount = expectedChangeCount
+  }
+
+  func insertText(_ text: String, targetPID: pid_t?) {
+    insertedTexts.append(text)
+    lastInsertTargetPID = targetPID
   }
 }

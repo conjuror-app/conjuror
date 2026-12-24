@@ -6,14 +6,33 @@ final class AppController: NSObject, NSApplicationDelegate {
   private lazy var settingsStore = SettingsStore()
   private lazy var fileSearchService = SpotlightFileSearchService()
   private lazy var clipboardHistory = ClipboardHistoryStore(
-    fileURL: ClipboardHistoryStore.defaultURL()
+    directoryURL: ClipboardHistoryStore.defaultDirectoryURL(),
+    legacyFileURL: ClipboardHistoryStore.legacyFileURL()
   )
-  private lazy var clipboardMonitor = ClipboardMonitor { [weak self] text, source in
-    self?.clipboardHistory.record(text, source: source)
+  private let clipboardTextRecognizer = ClipboardTextRecognizer()
+  private lazy var clipboardMonitor = ClipboardMonitor { [weak self] payload, source in
+    guard let self, let item = self.clipboardHistory.record(payload, source: source) else {
+      return
+    }
+
+    if item.kind == .images, item.ocrText.isEmpty,
+      let previewURL = self.clipboardHistory.previewImageURL(for: item)
+    {
+      self.clipboardTextRecognizer.recognizeText(in: previewURL, for: item.id) {
+        [weak self] itemID, recognizedText in
+        self?.clipboardHistory.setOCRText(recognizedText, for: itemID)
+      }
+    }
   }
 
   private lazy var store = LauncherStore(
     settingsStore: settingsStore,
+    onPasteboardChange: { [weak self] changeCount in
+      self?.clipboardMonitor.ignore(changeCount: changeCount)
+    },
+    restoreClipboardItem: { [weak self] item, plainTextOnly in
+      self?.clipboardHistory.writeToPasteboard(item, plainTextOnly: plainTextOnly)
+    },
     fileSearcher: fileSearchService,
     clipboardHistory: clipboardHistory,
     onEvent: { [weak self] event in
@@ -34,6 +53,7 @@ final class AppController: NSObject, NSApplicationDelegate {
   )
 
   private var statusItem: NSStatusItem?
+  private var pauseClipboardMenuItem: NSMenuItem?
   private var launcherWindowController: LauncherWindowController?
   private var settingsWindowController: SettingsWindowController?
   private var cancellables = Set<AnyCancellable>()
@@ -181,6 +201,16 @@ final class AppController: NSObject, NSApplicationDelegate {
     }
 
     let menu = NSMenu()
+    let pauseClipboardItem = NSMenuItem(
+      title: "Pause Clipboard Recording",
+      action: #selector(toggleClipboardRecordingPaused),
+      keyEquivalent: ""
+    )
+    pauseClipboardItem.target = self
+    menu.addItem(pauseClipboardItem)
+    pauseClipboardMenuItem = pauseClipboardItem
+    refreshClipboardMenuItem()
+
     let settingsItem = NSMenuItem(
       title: "Settings…",
       action: #selector(showSettingsFromMenu),
@@ -201,6 +231,16 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     statusItem.menu = menu
     self.statusItem = statusItem
+  }
+
+  @objc private func toggleClipboardRecordingPaused() {
+    settingsStore.setClipboardRecordingPaused(!settingsStore.isClipboardRecordingPaused)
+  }
+
+  private func refreshClipboardMenuItem() {
+    guard let pauseClipboardMenuItem else { return }
+    pauseClipboardMenuItem.isHidden = !settingsStore.isClipboardHistoryEnabled
+    pauseClipboardMenuItem.state = settingsStore.isClipboardRecordingPaused ? .on : .off
   }
 
   @objc private func showSettingsFromMenu() {
@@ -262,20 +302,27 @@ final class AppController: NSObject, NSApplicationDelegate {
   }
 
   private func observeClipboardHistorySettings() {
-    settingsStore.$isClipboardHistoryEnabled
-      .combineLatest(settingsStore.$clipboardHistoryRetention)
-      .sink { [weak self] isEnabled, retention in
-        guard let self else { return }
+    Publishers.CombineLatest3(
+      settingsStore.$isClipboardHistoryEnabled,
+      settingsStore.$clipboardHistoryRetention,
+      settingsStore.$isClipboardRecordingPaused
+    )
+    .sink { [weak self] isEnabled, retention, isPaused in
+      guard let self else { return }
 
-        if isEnabled {
-          clipboardHistory.setRetention(retention)
-          clipboardMonitor.start()
-        } else {
-          clipboardMonitor.stop()
-          clipboardHistory.removeAll()
-        }
+      refreshClipboardMenuItem()
+
+      if isEnabled {
+        clipboardMonitor.isPaused = isPaused
+        clipboardHistory.setRetention(retention)
+        clipboardMonitor.start()
+      } else {
+        clipboardMonitor.isPaused = false
+        clipboardMonitor.stop()
+        clipboardHistory.removeAll()
       }
-      .store(in: &cancellables)
+    }
+    .store(in: &cancellables)
   }
 
   private func scheduleCatalogRefresh() {

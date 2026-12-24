@@ -64,7 +64,7 @@ extension LauncherStoreTests {
     #expect(store.selectedResultID == firstID)
   }
 
-  @Test("Launcher store: Return pastes emoji and records it as recent")
+  @Test("Launcher store: Return inserts emoji directly without overwriting the clipboard")
   func testPasteEmoji() {
     let clipboard = RecordingClipboard()
     let history = EmojiHistoryStore(userDefaults: makeTestUserDefaults())
@@ -76,12 +76,15 @@ extension LauncherStoreTests {
       clipboardPaster: paster,
       onEvent: { events.append($0) }
     )
+    store.prepareForActivation(mode: .emoji, targetProcessIdentifier: 4242)
     store.updateQuery(":face with tears of joy")
 
     store.openSelectedResult()
 
-    #expect(clipboard.text == "😂")
-    #expect(paster.pasteCount == 1)
+    #expect(clipboard.text == nil)
+    #expect(paster.pasteCount == 0)
+    #expect(paster.insertedTexts == ["😂"])
+    #expect(paster.lastInsertTargetPID == 4242)
     #expect(events == [.emojiPasted])
     #expect(history.load().first == "😂")
     #expect(store.mode == .applications)
@@ -127,5 +130,22 @@ extension LauncherStoreTests {
     #expect(clipboard.text == "😂")
     #expect(paster.pasteCount == 0)
     #expect(events == [.emojiCopied])
+  }
+
+  @Test("Cycling skin tone updates the selected emoji in place and inserts the cycled tone")
+  func testCycleSelectedEmojiSkinTone() {
+    let paster = ClipboardPasterStub()
+    let store = makeStore(clipboardPaster: paster)
+    store.updateQuery(":waving hand")
+    #expect(store.selectedEmoji?.value == "👋")
+
+    store.cycleSelectedEmojiSkinTone()
+    #expect(store.selectedEmoji?.value == "👋🏻")
+
+    store.cycleSelectedEmojiSkinTone()
+    #expect(store.selectedEmoji?.value == "👋🏼")
+
+    store.openSelectedResult()
+    #expect(paster.insertedTexts == ["👋🏼"])
   }
 }

@@ -41,4 +41,15 @@ struct EmojiRankerTests {
 
     #expect(result == [namedMatch, keywordMatch])
   }
+
+  @Test("Strips surrounding colons and matches pasted emoji glyphs directly")
+  func testShortcodeStrippingAndDirectGlyphLookup() {
+    let heart = Emoji(value: "❤️", name: "red heart", keywords: ["love"])
+    let dog = Emoji(value: "🐕", name: "dog", keywords: [])
+    let index = EmojiRanker.Index(emoji: [heart, dog])
+
+    #expect(index.ranked(query: ":dog:") == [dog])
+    #expect(index.ranked(query: "❤️") == [heart])
+    #expect(index.ranked(query: ":::").isEmpty)
+  }
 }
