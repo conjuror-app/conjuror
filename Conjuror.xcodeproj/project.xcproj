@@ -73,6 +73,8 @@
                   "children": [
                     { "path": "CalculatorArithmeticParser.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CalculatorCurrency.swift", "target-membership": [ "Conjuror/compile-sources" ] },
+                    { "path": "BloodBridge.swift", "target-membership": [ "Conjuror/compile-sources" ] },
+                    { "path": "BloodBackend.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CalculatorEngine.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CalculatorQuantity.swift", "target-membership": [ "Conjuror/compile-sources" ] },
                     { "path": "CalculatorQuantityParser.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
@@ -464,6 +466,7 @@
                   "path": "Services",
                   "children": [
                     { "path": "CalculatorCurrencyTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },
+                    { "path": "BloodBackendTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                     { "path": "CalculatorEngineTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                     { "path": "CalculatorQuantityTests.swift", "target-membership": [ "ConjurorTests/compile-sources" ] },
                     { "path": "CalculatorRadixTests.swift", "index": true, "target-membership": [ "ConjurorTests/compile-sources" ] },

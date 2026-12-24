@@ -1,7 +1,35 @@
 # Calculator in Blood
 
-Standalone experiment with Blood 0.0.20. The production engine, UI and app build
-have no dependency on this directory.
+## Try it in the launcher
+
+Use Apple Silicon macOS, Xcode and Blood 0.0.20 at `~/.blood/bin/blood`.
+From the repository root, quit any running copy of Conjuror (Dev) and run
+`make blood-run`. The experimental build shares settings and hotkeys with the
+ordinary development app. Currency requests still use Conjuror’s existing
+opt-in rate store. No query is sent to another process or service by the bridge.
+
+- `make blood-build` builds a separate Debug app in `.derivedData/blood`.
+- `make blood-run` launches that app with `--blood-calculator`. Launching the
+  same app without the flag selects Swift. No preference is saved.
+- `make blood-test` runs the app suite with native integration tests.
+- `make build`, `make test` and normal archives have no Blood dependency.
+  A missing compiler prevents rebuilding the experimental app only.
+
+Try `5ft 3in to cm`, `255 to hex` or `9am GMT -> PDT`. The launcher uses
+the same selection and copy behaviour with both engines. The experimental
+backend accepts English locales with Latin digits, a decimal point and
+comma grouping. Other locales use Swift. Calendar results use Swift outside
+en_US_POSIX, as do clock conversions near local offset changes. Queries over
+4,096 UTF-8 bytes and Blood rejections go to Swift. A reported native error or
+invalid snapshot disables Blood for that launcher instance. Native code runs
+in-process, so this cannot recover from a process crash. A successful result
+is not double-checked against Swift at runtime.
+
+The main actor owns the session. The launcher refreshes the clock on the next
+query after a second changes. It rebuilds the snapshot when rates, local zone,
+offset, abbreviation or UTC hour change. System abbreviation offsets in other
+zones can therefore lag by up to an hour. Restart after changing locale.
+See [native bridge verification](native/README.md) for the standalone benchmark.
 
 ## Run from the repository root
 

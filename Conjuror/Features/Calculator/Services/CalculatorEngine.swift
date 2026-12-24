@@ -244,7 +244,7 @@ final class CalculatorNumberFormatter {
     return formattedNumber(from: text)
   }
 
-  private func currencyFractionDigits(for code: String) -> Int {
+  func currencyFractionDigits(for code: String) -> Int {
     let key = code as NSString
     if let cached = fractionDigitsByCode.object(forKey: key) {
       return cached.intValue

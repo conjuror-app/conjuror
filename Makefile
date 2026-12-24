@@ -87,3 +87,28 @@ lint:
 
 clean:
 	$(XCODEBUILD) $(XCODEBUILD_ARGS) clean
+
+# Separate products keep the optional static archive out of ordinary builds.
+BLOOD ?= $(HOME)/.blood/bin/blood
+BLOOD_OUT := $(CURDIR)/experiments/blood/.blood/native
+BLOOD_ARGS := -project $(PROJECT) -scheme $(SCHEME) -configuration Debug \
+	-derivedDataPath .derivedData/blood -destination 'platform=macOS,arch=arm64' \
+	'OTHER_SWIFT_FLAGS=$$(inherited) -DBLOOD_CALCULATOR' \
+	'SWIFT_INCLUDE_PATHS=$$(inherited) "$(BLOOD_OUT)"' \
+	'LIBRARY_SEARCH_PATHS=$$(inherited) "$(BLOOD_OUT)"'
+
+.PHONY: blood-library blood-build blood-test blood-run
+blood-library:
+	mkdir -p "$(BLOOD_OUT)"
+	cd experiments/blood && "$(BLOOD)" build calculator --release --emit staticlib \
+		--emit-header "$(BLOOD_OUT)/calc.h" -o "$(BLOOD_OUT)/libcalc.a"
+	echo 'module CBloodCalculator { header "calc.h" link "calc" export * }' > "$(BLOOD_OUT)/module.modulemap"
+
+blood-build: blood-library
+	$(XCODEBUILD) $(BLOOD_ARGS) build
+
+blood-test: blood-library
+	$(XCODEBUILD) $(BLOOD_ARGS) test
+
+blood-run: blood-build
+	open -n ".derivedData/blood/Build/Products/Debug/Conjuror (Dev).app" --args --blood-calculator

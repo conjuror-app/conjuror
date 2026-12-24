@@ -118,7 +118,7 @@ final class LauncherStore: ObservableObject {
 
   private let settingsStore: SettingsStore
   private let catalog: ApplicationCatalogLoading
-  private let calculator: CalculatorEngine
+  private let calculator: LauncherCalculator
   private let writeToClipboard: @MainActor (String) -> Void
   private let launchApplication: @MainActor (InstalledApplication) async throws -> Void
   private let shortcutCatalog: ShortcutCatalogLoading
@@ -202,7 +202,7 @@ final class LauncherStore: ObservableObject {
     settingsStore: SettingsStore = SettingsStore(),
     chatModel: ChatModel = LocalChatModel(),
     catalog: ApplicationCatalogLoading = ApplicationCatalog(),
-    calculator: CalculatorEngine = CalculatorEngine(),
+    calculator: CalculatorEngine? = nil,
     writeToClipboard: @escaping @MainActor (String) -> Void = Pasteboard.write,
     launchApplication: @escaping @MainActor (InstalledApplication) async throws -> Void =
       ApplicationLauncher().open,
@@ -229,7 +229,7 @@ final class LauncherStore: ObservableObject {
     self.settingsStore = settingsStore
     chat = ChatStore(model: chatModel)
     self.catalog = catalog
-    self.calculator = calculator
+    self.calculator = LauncherCalculator(swift: calculator)
     self.writeToClipboard = writeToClipboard
     self.launchApplication = launchApplication
     self.shortcutCatalog = shortcutCatalog

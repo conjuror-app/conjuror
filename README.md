@@ -44,6 +44,12 @@ identifier, so macOS gives them separate entries in System Settings. To install 
 build, copy `Conjuror (Dev).app` from `.derivedData/Build/Products/Debug` into
 `/Applications`. Run `make test` to run the tests.
 
+### Experimental calculator
+
+On Apple Silicon with Blood 0.0.20 installed, quit any running development copy
+and use `make blood-run` to try the [native Blood backend](experiments/blood/README.md).
+The choice lasts for that launch. Ordinary builds use Swift and require only Xcode.
+
 ## Usage
 
 Press `⌥ Space` to show or hide Conjuror. Type to search, pick a result with the arrow
