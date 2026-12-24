@@ -33,14 +33,7 @@ struct CalculatorEngine {
 
     let now = currentDate()
     let timeZone = currentTimeZone()
-    let dates = CalculatorRelativeDateEvaluator(
-      formatters: formatters,
-      patterns: patterns,
-      currentDate: now,
-      timeZone: timeZone,
-      numbers: numbers
-    )
-    if let result = dates.evaluate(trimmedExpression) {
+    if let result = date(trimmedExpression, now: now, timeZone: timeZone) {
       return result
     }
 
@@ -77,6 +70,35 @@ struct CalculatorEngine {
         canonical: canonical
       )
       ?? arithmetic(trimmedExpression)
+  }
+
+  func evaluateDate(_ expression: String) -> CalculatorResult? {
+    // Skip evaluator setup unless the input could be a date.
+    guard
+      expression.utf8.contains(where: {
+        switch $0 {
+        case UInt8(ascii: "+"), UInt8(ascii: "-"), UInt8(ascii: "o"), UInt8(ascii: "O"),
+          UInt8(ascii: "w"), UInt8(ascii: "W"):
+          true
+        default: false
+        }
+      })
+    else { return nil }
+    return date(
+      CalculatorInput.trimmed(expression),
+      now: currentDate(),
+      timeZone: currentTimeZone()
+    )
+  }
+
+  private func date(_ expression: String, now: Date, timeZone: TimeZone) -> CalculatorResult? {
+    CalculatorRelativeDateEvaluator(
+      formatters: formatters,
+      patterns: patterns,
+      currentDate: now,
+      timeZone: timeZone,
+      numbers: numbers
+    ).evaluate(expression)
   }
 
   private func arithmetic(_ trimmedExpression: String) -> CalculatorResult? {

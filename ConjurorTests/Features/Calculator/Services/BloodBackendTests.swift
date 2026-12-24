@@ -74,6 +74,22 @@ struct BloodBackendTests {
     #expect(blood.evaluate("1+2", currencyRates: nil)?.copyText == "3")
   }
 
+  @Test("Inputs that only Blood rejects keep their Swift results")
+  func rejections() throws {
+    let calculator = LauncherCalculator(arguments: enabled, locale: english)
+    let blood = try #require(calculator.blood)
+    let swift = CalculatorEngine(locale: english)
+    let nested = String(repeating: "(", count: 150) + "1+1" + String(repeating: ")", count: 150)
+    for input in ["1 aug 2025 - 15 aug 202", "10:00  UTC in GMT", "0x-0", "2\u{a0}+ 3", nested] {
+      let expected = try #require(swift.evaluate(input))
+      #expect(blood.evaluate(input, currencyRates: nil) == nil)
+      #expect(calculator.evaluate(input) == expected)
+    }
+    for input in ["2 +", "1 / 0", "1 kg + 1 m", "10:00 XYZ in GMT"] {
+      #expect(calculator.evaluate(input) == nil)
+    }
+  }
+
   @Test("Native snapshots track rate changes, removal, clock ticks and zone changes")
   func refresh() throws {
     let blood = BloodBackend(locale: english)

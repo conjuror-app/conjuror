@@ -24,6 +24,26 @@ struct LauncherCalculator {
     #endif
   }
 
+  #if BLOOD_CALCULATOR
+  // Swift accepts Unicode forms, repeated spaces and signed radix digits that Blood rejects.
+  // Blood also stops at 128 levels of nesting, which shorter inputs cannot reach.
+  private static func rejectionIsFinal(_ input: String) -> Bool {
+    guard input.utf8.count <= 128 else { return false }
+    var previous: UInt8 = 0
+    for byte in input.utf8 {
+      if byte >= 0x7F || byte < 0x20 { return false }
+      if byte == UInt8(ascii: " ") && previous == byte { return false }
+      if previous == UInt8(ascii: "0"),
+        [UInt8(ascii: "x"), UInt8(ascii: "o"), UInt8(ascii: "b")].contains(byte | 0x20)
+      {
+        return false
+      }
+      previous = byte
+    }
+    return true
+  }
+  #endif
+
   func evaluate(_ input: String, currencyRates: CurrencyRates? = nil) -> CalculatorResult? {
     #if BLOOD_CALCULATOR
     // Keep digitless queries on Swift for constants and relative dates.
@@ -32,6 +52,8 @@ struct LauncherCalculator {
       // Bare numbers and space-separated digits have no calculator intent.
       if input.utf8.allSatisfy({ digits.contains($0) || $0 == UInt8(ascii: " ") }) { return nil }
       if let result = blood.evaluate(input, currencyRates: currencyRates) { return result }
+      // Swift dates accept more spellings. Its other evaluators would repeat the rejection.
+      if blood.rejected, Self.rejectionIsFinal(input) { return fallback.evaluateDate(input) }
     }
     #endif
     return fallback.evaluate(input, currencyRates: currencyRates)
@@ -53,6 +75,8 @@ final class BloodBackend {
   private var key: Key?
   private var second: Int64?
   private var disabled = false
+  // True only when the last input reached Blood and it returned no result.
+  private(set) var rejected = false
 
   init(locale: Locale = .current) {
     self.locale = locale
@@ -77,6 +101,7 @@ final class BloodBackend {
     now: Date = Date(),
     zone: TimeZone = .current
   ) -> CalculatorResult? {
+    rejected = false
     guard !disabled, !input.isEmpty, input.utf8.count <= 4096,
       supported, Self.registered,
       let timestamp = Int64(exactly: now.timeIntervalSince1970.rounded(.down))
@@ -104,7 +129,10 @@ final class BloodBackend {
         try session?.updateClock(now)
       }
       second = timestamp
-      guard let result = try session?.evaluate(input) else { return nil }
+      guard let result = try session?.evaluate(input) else {
+        rejected = session != nil
+        return nil
+      }
 
       // The port formats calendar results in POSIX English. Keep localized dates in Swift.
       if result.targetBadge == nil && Double(result.copyText) == nil
