@@ -14,6 +14,7 @@ extension CalculatorEngineTests {
     #expect(result?.display == "04:00")
     #expect(result?.targetBadge == "EST")
     #expect(result?.copyText == "04:00 EST")
+    #expect(engine.evaluate(" 10:00 BST->EST ")?.copyText == "04:00 EST")
   }
 
   @Test("Standard and daylight abbreviations use distinct offsets")
@@ -88,9 +89,51 @@ extension CalculatorEngineTests {
     #expect(engine.evaluate("9am GMT -> PDT")?.copyText == "2:00 am PDT")
   }
 
+  @Test("Clock formatting preserves midnight, noon and leading zeros")
+  func testClockFormatting() {
+    let engine = timeZoneEngine(currentTimeZone: TimeZone(secondsFromGMT: 0)!)
+
+    let midnight = engine.evaluate("12:05 am UTC in NZST")
+    #expect(midnight?.sourceDisplay == "12:05 am")
+    #expect(midnight?.copyText == "12:05 pm NZST")
+    #expect(engine.evaluate("12:05 pm NZST in UTC")?.copyText == "12:05 am UTC")
+    #expect(engine.evaluate("00:05 UTC in JST")?.copyText == "09:05 JST")
+    #expect(engine.evaluate("23:05 GMT in BST")?.copyText == "00:05 BST")
+  }
+
+  @Test("Clock suffixes accept mixed case and Unicode whitespace")
+  func testClockSuffixes() {
+    let engine = timeZoneEngine(currentTimeZone: TimeZone(secondsFromGMT: 0)!)
+    #expect(engine.evaluate("9:05\tAm in UTC")?.copyText == "9:05 am UTC")
+    #expect(engine.evaluate("9:05\u{202F}Pm in UTC")?.copyText == "9:05 pm UTC")
+    #expect(engine.evaluate("9PM UTC->NST")?.copyText == "5:30 pm NST")
+  }
+
+  @Test("Clock output follows the resolved instant across a daylight saving gap")
+  func testSkippedClockHour() {
+    let engine = relativeDateEngine(
+      currentDate: "2026-03-08T12:00:00Z",
+      timeZone: TimeZone(identifier: "America/New_York")!
+    )
+    let result = engine.evaluate("2:30 in UTC")
+    #expect(result?.sourceDisplay == "03:30")
+    #expect(result?.copyText == "07:30 UTC")
+  }
+
+  @Test("Clock output wraps to the previous day before 1970")
+  func testPreEpochClock() {
+    let engine = relativeDateEngine(
+      currentDate: "1960-01-01T12:00:00Z",
+      timeZone: TimeZone(secondsFromGMT: 0)!
+    )
+    #expect(engine.evaluate("00:05 UTC in NST")?.copyText == "20:35 NST")
+  }
+
   @Test("Invalid time-zone input stays silent")
   func testInvalidTimeZoneInputStaysSilent() {
-    #expect(engine.evaluate("25:00 GMT in EST") == nil)
+    for clock in ["25:00", "9:5", "9:", "9:02:03", "+2", "1:-1", "0am", "13pm", "pm"] {
+      #expect(engine.evaluate("\(clock) GMT in EST") == nil)
+    }
     #expect(engine.evaluate("10:60 GMT in EST") == nil)
     #expect(engine.evaluate("10:00 XYZ in EST") == nil)
     #expect(engine.evaluate("10:00 GMT in XYZ") == nil)

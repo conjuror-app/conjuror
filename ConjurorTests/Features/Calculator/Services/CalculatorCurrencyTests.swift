@@ -29,6 +29,9 @@ extension CalculatorEngineTests {
     #expect(chained?.copyText == "21000.00 USD")
     #expect(chained?.sourceDisplay == "10,500")
     #expect(chained?.targetBadge == "USD")
+    let arrows = engine.evaluate(" 2+3->GBP→USD ", currencyRates: rates)
+    #expect(arrows?.expression == "2+3->GBP→USD")
+    #expect(arrows?.copyText == "10.00 USD")
     #expect(
       engine.evaluate("500*21 in GBP to EUR", currencyRates: rates)?.copyText == "16800.00 EUR"
     )
@@ -53,6 +56,35 @@ extension CalculatorEngineTests {
     #expect(result?.copyText == "0.40 GBP")
     #expect(result?.targetBadge == "GBP")
     #expect(localeEngine.evaluate("1 GBP", currencyRates: rates) == nil)
+  }
+
+  @Test("Currency precision follows the target code when rates change")
+  func testCurrencyPrecisionAcrossEvaluations() {
+    let rates = CurrencyRates(
+      base: "USD",
+      rates: ["EUR": 1, "JPY": 100, "BHD": 0.375],
+      fetchedAt: Date()
+    )
+    let result = engine.evaluate("1234 USD to EUR", currencyRates: rates)
+    #expect(result?.display == "1,234.00")
+    #expect(result?.copyText == "1234.00 EUR")
+    #expect(engine.evaluate("1 USD to JPY", currencyRates: rates)?.copyText == "100 JPY")
+    #expect(engine.evaluate("1 USD to BHD", currencyRates: rates)?.copyText == "0.375 BHD")
+
+    let updated = CurrencyRates(base: "USD", rates: ["EUR": 0.5], fetchedAt: Date())
+    #expect(engine.evaluate("1234 USD to EUR", currencyRates: updated)?.copyText == "617.00 EUR")
+    #expect(engine.evaluate("1 USD to JPY", currencyRates: updated) == nil)
+  }
+
+  @Test("Localized currency rounds ties to even and keeps sub-cent precision")
+  func testLocalizedCurrencyRounding() {
+    let engine = CalculatorEngine(locale: Locale(identifier: "de_DE"))
+    let rates = CurrencyRates(base: "USD", rates: ["EUR": 1], fetchedAt: Date())
+    let result = engine.evaluate("-1234.125 USD->EUR", currencyRates: rates)
+    #expect(result?.display == "-1.234,12")
+    #expect(result?.copyText == "-1234,12 EUR")
+    #expect(engine.evaluate("1.015 USD to EUR", currencyRates: rates)?.copyText == "1,02 EUR")
+    #expect(engine.evaluate("0.005 USD to EUR", currencyRates: rates)?.copyText == "0,005 EUR")
   }
 
   @Test("Disabled or unavailable currency conversion stays silent")

@@ -93,18 +93,8 @@ private enum CalculatorRadix: Int {
 }
 
 struct CalculatorRadixEvaluator {
-  func evaluate(_ expression: String) -> CalculatorResult? {
-    let trimmedExpression = CalculatorInput.trimmed(expression)
-
-    guard !trimmedExpression.isEmpty else {
-      return nil
-    }
-
-    let canonicalExpression = CalculatorInput.normalizeConversion(
-      trimmedExpression,
-      lowercased: true
-    )
-    let parts = canonicalExpression.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+  func evaluate(_ expression: String, canonical: String) -> CalculatorResult? {
+    let parts = canonical.split(whereSeparator: { $0.isWhitespace }).map(String.init)
 
     let sourceText: String
     let sourceRadix: CalculatorRadix
@@ -143,7 +133,7 @@ struct CalculatorRadixEvaluator {
     let display = targetRadix.format(value)
 
     return CalculatorResult(
-      expression: trimmedExpression,
+      expression: expression,
       display: display,
       copyText: display,
       sourceDisplay: sourceDisplay,

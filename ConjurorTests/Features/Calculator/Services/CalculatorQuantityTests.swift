@@ -4,6 +4,13 @@ import Testing
 @testable import Conjuror
 
 extension CalculatorEngineTests {
+  @Test("Compact conversions preserve the input spelling")
+  func testCompactConversion() {
+    let result = engine.evaluate("  1 KM→m  ")
+    #expect(result?.expression == "1 KM→m")
+    #expect(result?.copyText == "1000 m")
+  }
+
   @Test("Explicit conversions work across supported dimensions")
   func testUnitConversions() {
     #expect(evaluate("10 km to miles") == "6.213711922 mi")

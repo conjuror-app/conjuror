@@ -189,11 +189,7 @@ enum CalculatorQuantityToken: Equatable {
 }
 
 enum CalculatorQuantityLexer {
-  static func tokenize(_ expression: String) -> [CalculatorQuantityToken]? {
-    let canonicalExpression = CalculatorInput.normalizeConversion(
-      expression,
-      lowercased: true
-    )
+  static func tokenize(_ canonicalExpression: String) -> [CalculatorQuantityToken]? {
     let characters = Array(canonicalExpression)
     var index = 0
     var tokens = [CalculatorQuantityToken]()

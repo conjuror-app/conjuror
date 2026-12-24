@@ -1,13 +1,14 @@
 import Foundation
 
 struct CalculatorCurrencyEvaluator {
-  let locale: Locale
+  let patterns: CalculatorPatterns
+  let numbers: CalculatorNumberFormatter
   let localeCurrencyCode: String?
   let rates: CurrencyRates?
 
-  func evaluate(_ expression: String) -> CalculatorResult? {
+  func evaluate(_ expression: String, parts: CalculatorConversionParts) -> CalculatorResult? {
     guard let rates,
-      let conversion = parse(expression),
+      let conversion = parse(parts),
       let value = rates.convert(
         conversion.amount,
         from: conversion.sourceCode,
@@ -17,38 +18,24 @@ struct CalculatorCurrencyEvaluator {
       return nil
     }
 
-    let formatter = CalculatorNumberFormatter(locale: locale)
-
-    let sourceDisplay = formatter.string(from: conversion.amount, usesGroupingSeparator: true)
-    guard
-      let display = formatter.currencyString(
-        from: value,
-        currencyCode: conversion.targetCode,
-        usesGroupingSeparator: true
-      ),
-      let copyValue = formatter.currencyString(
-        from: value,
-        currencyCode: conversion.targetCode,
-        usesGroupingSeparator: false
-      )
-    else {
+    guard let result = numbers.currency(value, code: conversion.targetCode) else {
       return nil
     }
 
     return CalculatorResult(
       expression: expression,
-      display: display,
-      copyText: copyValue + " " + conversion.targetCode,
-      sourceDisplay: sourceDisplay,
+      display: result.display,
+      copyText: result.copyText + " " + conversion.targetCode,
+      sourceDisplay: numbers.number(conversion.amount).display,
       targetBadge: conversion.targetCode
     )
   }
 
-  private func parse(_ expression: String) -> Conversion? {
-    let (left, right) = CalculatorInput.splitConversion(expression)
+  private func parse(_ parts: CalculatorConversionParts) -> Conversion? {
+    let (left, right) = parts
 
     if let right {
-      let (target, chainedTarget) = CalculatorInput.splitConversion(right)
+      let (target, chainedTarget) = patterns.splitConversion(CalculatorInput.trimmed(right))
 
       if let chainedTarget {
         guard let amount = arithmeticValue(left),

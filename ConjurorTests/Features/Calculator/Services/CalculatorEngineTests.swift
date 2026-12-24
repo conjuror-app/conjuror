@@ -15,6 +15,9 @@ struct CalculatorEngineTests {
     #expect(evaluate("(2 + 3) * 4") == "20")
     #expect(evaluate("-2^2") == "-4")
     #expect(evaluate("2^3^2") == "512")
+    #expect(evaluate("  (3.5 - 1)\t* 2  ") == "5")
+    #expect(evaluate("8 ÷ 2 − 1") == "3")
+    #expect(evaluate("1e-3 + 2") == "2.001")
   }
 
   @Test("Natural-language operators are recognized")
@@ -24,6 +27,8 @@ struct CalculatorEngineTests {
     #expect(evaluate("20 over 4") == "5")
     #expect(evaluate("10 mod 3") == "1")
     #expect(evaluate("2 to the power of 3") == "8")
+    #expect(evaluate("2 MULTIPLIED BY 3") == "6")
+    #expect(evaluate("2 Raised To 4") == "16")
   }
 
   @Test("Percentages use relative addition semantics")
@@ -64,11 +69,56 @@ struct CalculatorEngineTests {
     #expect(engine.evaluate("notes") == nil)
   }
 
+  @Test("Exact integers preserve localized digits and minus signs")
+  func testLocalizedIntegerFormatting() {
+    let arabic = CalculatorEngine(locale: Locale(identifier: "ar_EG"))
+    let swedish = CalculatorEngine(locale: Locale(identifier: "sv_SE"))
+
+    let result = arabic.evaluate("1234 + 1")
+    #expect(result?.display == "١٬٢٣٥")
+    #expect(result?.copyText == "١٢٣٥")
+    #expect(swedish.evaluate("0 - 1234")?.copyText == "−1234")
+    #expect(evaluate("0 / -1") == "0")
+    #expect(evaluate("2^53") == "9007199254740992")
+  }
+
+  @Test("Grouped display and ungrouped copy text share fractional precision")
+  func testLocalizedDecimalFormatting() {
+    let german = CalculatorEngine(locale: Locale(identifier: "de_DE"))
+    let result = german.evaluate("12345 kg to g")
+    #expect(result?.sourceDisplay == "12.345")
+    #expect(result?.display == "12.345.000")
+    #expect(result?.copyText == "12345000 g")
+
+    let fraction = german.evaluate("12345 + 0.25")
+    #expect(fraction?.display == "12.345,25")
+    #expect(fraction?.copyText == "12345,25")
+  }
+
   @Test("Compact formatting uses ten significant digits")
   func testSignificantDigits() {
     let result = engine.evaluate("2 / 3")
     #expect(result?.display == "0.6666666667")
     #expect(result?.copyText == "0.6666666667")
+  }
+
+  @Test("Decimal rounding and scientific notation preserve precision at the boundaries")
+  func testDecimalBoundaries() {
+    #expect(evaluate("1e-5") == "1E-05")
+    #expect(evaluate("1e-4") == "0.0001")
+    #expect(evaluate("1.2345678905 + 0") == "1.23456789")
+    #expect(evaluate("1.2345678915 + 0") == "1.234567892")
+    #expect(evaluate("999999999.95 + 0") == "1000000000")
+    #expect(evaluate("1000000000.25 + 0") == "1000000000")
+  }
+
+  @Test("Decimal grouping starts at four integer digits")
+  func testDecimalGroupingThreshold() {
+    let german = CalculatorEngine(locale: Locale(identifier: "de_DE"))
+    #expect(german.evaluate("0 - 999.5")?.display == "-999,5")
+    let result = german.evaluate("0 - 1000.5")
+    #expect(result?.display == "-1.000,5")
+    #expect(result?.copyText == "-1000,5")
   }
 
   func evaluate(_ expression: String) -> String? {
