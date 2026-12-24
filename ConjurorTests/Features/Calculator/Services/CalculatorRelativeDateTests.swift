@@ -102,6 +102,29 @@ extension CalculatorEngineTests {
     #expect(engine.evaluate("Mar 1, 2024 - 2024-02-29")?.copyText == "1 day")
   }
 
+  @Test("Date spacing, case and hyphens follow the same rules for ASCII and Unicode spaces")
+  func testDateSpelling() {
+    let engine = relativeDateEngine(
+      currentDate: "2026-10-15T10:28:00Z",
+      timeZone: TimeZone(secondsFromGMT: 0)!
+    )
+
+    for space in [" ", "  ", "\u{a0}"] {
+      let expected = [
+        "2\(space)DAYS\(space)From\(space)Now": "Oct 17, 2026 at 10:28\u{202f}AM",
+        "2025-08-01\(space)-\(space)1week": "Jul 25, 2025",
+        "tomorrow-yesterday\(space)IN\(space)Hours": "48 hours",
+        "today - 2026-10-01\(space)to\(space)week": "2 weeks",
+      ]
+      for (input, copyText) in expected {
+        #expect(engine.evaluate(input)?.copyText == copyText, "\(input)")
+      }
+      #expect(engine.evaluate("2days\(space)ago") == nil)
+      #expect(engine.evaluate("today\(space)+ 1. day") == nil)
+      #expect(engine.evaluate("2026-10-15\(space)- 2026-10-01")?.copyText == "-36")
+    }
+  }
+
   @Test("Repeated midnight uses the later occurrence in Havana")
   func testRepeatedMidnight() {
     let engine = relativeDateEngine(
