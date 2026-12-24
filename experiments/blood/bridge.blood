@@ -1,0 +1,62 @@
+namespace calculator
+
+@export("calc_open")
+pub fn calc_open(data: [u8]) -> u64 {
+    let .Ok(raw) = try std.text.from_utf8_slice(data) else { return 0 }
+    let .Ok(ctx) = try std.json.decode<Context>(raw) else { return 0 }
+    if (try std.time.parse_rfc3339(ctx.now)).is_err() { return 0 }
+    if ctx.offset < -1080 || ctx.offset > 1080 { return 0 }
+    for change in ctx.transitions {
+        if change.before < -1080 || change.before > 1080 || change.after < -1080 || change.after > 1080 { return 0 }
+    }
+    std.hot.box_new(move ctx)
+}
+
+@export("calc_close")
+pub fn calc_close(handle: u64) {
+    std.hot.box_drop<Context>(handle)
+}
+
+@export("calc_eval")
+pub fn calc_eval(handle: u64, json: bool, data: [u8], mut out: [u8]) -> i64 {
+    let .Ok(input) = try std.text.from_utf8_slice(data) else { return -1 }
+    let ctx = std.hot.box_take<Context>(handle)
+    let answer = try evaluate_with(input, ctx)
+    std.hot.box_put(handle, move ctx)
+    let .Ok(result) = answer else { return 0 }
+    let bytes = std.bytes.Bytes.new()
+    if json {
+        bytes.push_str(std.json.encode(result))
+    } else {
+        field(mut bytes, result.expression)
+        field(mut bytes, result.display)
+        field(mut bytes, result.copyText)
+        optional_field(mut bytes, result.sourceDisplay)
+        optional_field(mut bytes, result.targetBadge)
+    }
+    if bytes.len() <= out.len() {
+        let view = bytes.view_of()
+        for i in 0..bytes.len() { out[i] = view[i] }
+    }
+    bytes.len().to_i64()
+}
+
+// Length + 1 distinguishes an empty string from an absent field.
+fn field(mut bytes: std.bytes.Bytes, value: str) {
+    bytes.push_u64_le(value.len() + 1)
+    bytes.push_str(value)
+}
+
+fn optional_field(mut bytes: std.bytes.Bytes, value: Option<str>) {
+    if value is .Some(text) { field(mut bytes, text) } else { bytes.push_u64_le(0) }
+}
+
+// Refresh within a stable zone/rate snapshot. Reject out-of-range Unix seconds.
+@export("calc_tick")
+pub fn calc_tick(handle: u64, seconds: i64) -> i32 {
+    if seconds < -9223372036 || seconds > 9223372036 { return -1 }
+    let ctx = std.hot.box_take<Context>(handle)
+    ctx.now = std.time.format_rfc3339(std.time.Timestamp { ns: seconds * 1000000000 })
+    std.hot.box_put(handle, move ctx)
+    1
+}
