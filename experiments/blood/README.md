@@ -1,6 +1,6 @@
 # Calculator in Blood
 
-Standalone experiment with Blood 0.0.19. The production engine, UI and app build
+Standalone experiment with Blood 0.0.20. The production engine, UI and app build
 have no dependency on this directory.
 
 ## Run from the repository root
@@ -103,7 +103,7 @@ test uses the same six arithmetic inputs as the full arithmetic test. It
 only normalizes, tokenizes, parses and evaluates, consuming the high 16 bits
 of each double. The focused sets in `compare.py` use the leap-day context.
 
-Example on Apple M5, macOS 27.2.1, Apple Swift 6.4.4 and Blood 0.0.19.
+Historical baseline before the Swift optimisations on Apple M5, macOS 27.2.1, Apple Swift 6.4.4 and Blood 0.0.19.
 The mixed row averages four equally sized context medians. Each other row
 uses six selected inputs.
 
