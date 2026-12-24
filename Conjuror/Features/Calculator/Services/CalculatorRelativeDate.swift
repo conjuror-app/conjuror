@@ -96,6 +96,22 @@ struct CalculatorRelativeDateEvaluator {
   }
 
   private func durationFromNow(_ expression: String) -> CalculatorResult? {
+    if Self.isPrintableASCII(expression) {
+      let words = expression.split(separator: " ")
+      let ago = words.last?.lowercased() == "ago"
+      guard words.count == (ago ? 3 : 4), Self.isAmount(words[0]),
+        let unit = Self.unit(words[1]),
+        ago || (words[2].lowercased() == "from" && words[3].lowercased() == "now")
+      else { return nil }
+      return offsetResult(
+        expression: expression,
+        operand: Operand(date: currentDate, includesTime: true),
+        isSubtracting: ago,
+        amountText: words[0],
+        unitText: unit.rawValue[...]
+      )
+    }
+
     guard
       let match = expression.wholeMatch(of: patterns.durationFromNow)
     else {
@@ -112,6 +128,30 @@ struct CalculatorRelativeDateEvaluator {
   }
 
   private func offsetDate(_ expression: String) -> CalculatorResult? {
+    if Self.isPrintableASCII(expression) {
+      // An amount and unit contain no sign, so only the last one can introduce them.
+      let bytes = expression.utf8
+      guard
+        let sign = bytes.lastIndex(where: { $0 == UInt8(ascii: "+") || $0 == UInt8(ascii: "-") }),
+        sign != bytes.startIndex
+      else { return nil }
+      let rest = expression[bytes.index(after: sign)...].drop { $0 == " " }
+      let end = rest.utf8.firstIndex {
+        !(UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) && $0 != UInt8(ascii: ".")
+      }
+      guard let end, Self.isAmount(rest[..<end]),
+        let unit = Self.unit(rest[end...].drop { $0 == " " }),
+        let operand = operand(from: expression[..<sign])
+      else { return nil }
+      return offsetResult(
+        expression: expression,
+        operand: operand,
+        isSubtracting: bytes[sign] == UInt8(ascii: "-"),
+        amountText: rest[..<end],
+        unitText: unit.rawValue[...]
+      )
+    }
+
     guard
       let match = expression.wholeMatch(of: patterns.dateOffset),
       let operand = operand(from: match.1)
@@ -129,6 +169,24 @@ struct CalculatorRelativeDateEvaluator {
   }
 
   private func difference(_ expression: String) -> CalculatorResult? {
+    if Self.isPrintableASCII(expression), expression.utf8.first != UInt8(ascii: "-") {
+      // The pattern splits at the first hyphen, including those in ISO dates.
+      guard let sign = expression.utf8.firstIndex(of: UInt8(ascii: "-")),
+        let end = operand(from: expression[..<sign])
+      else { return nil }
+      var rest = expression[expression.utf8.index(after: sign)...]
+      var unit = Unit.day
+      let words = rest.split(separator: " ")
+      if words.count > 2, ["in", "to"].contains(words[words.count - 2].lowercased()),
+        let named = Self.unit(words[words.count - 1])
+      {
+        unit = named
+        rest = rest[..<words[words.count - 2].startIndex]
+      }
+      guard let start = operand(from: rest) else { return nil }
+      return differenceResult(expression: expression, from: start, to: end, in: unit)
+    }
+
     guard
       let match = expression.wholeMatch(of: patterns.dateDifference),
       let end = operand(from: match.1),
@@ -138,7 +196,34 @@ struct CalculatorRelativeDateEvaluator {
     }
 
     let unit = match.3.flatMap { Unit(rawValue: $0.lowercased()) } ?? .day
+    return differenceResult(expression: expression, from: start, to: end, in: unit)
+  }
 
+  private static func isPrintableASCII(_ text: String) -> Bool {
+    text.utf8.allSatisfy { (0x20...0x7E).contains($0) }
+  }
+
+  private static func isAmount(_ text: Substring) -> Bool {
+    let parts = text.utf8.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)
+    let digits = UInt8(ascii: "0")...UInt8(ascii: "9")
+    guard parts.count == 1 || parts.count == 2, let last = parts.last, !last.isEmpty,
+      parts.count == 2 || !parts[0].isEmpty
+    else { return false }
+    return parts.allSatisfy { $0.allSatisfy(digits.contains) }
+  }
+
+  private static func unit(_ text: Substring) -> Unit? {
+    let name = text.lowercased()
+    return Unit(rawValue: name)
+      ?? (name.last == "s" ? Unit(rawValue: String(name.dropLast())) : nil)
+  }
+
+  private func differenceResult(
+    expression: String,
+    from start: Operand,
+    to end: Operand,
+    in unit: Unit
+  ) -> CalculatorResult? {
     guard let value = difference(from: start, to: end, in: unit) else {
       return nil
     }
@@ -237,7 +322,7 @@ struct CalculatorRelativeDateEvaluator {
 
   private func operand(from text: Substring) -> Operand? {
     let text = text.trimmingCharacters(in: .whitespaces).lowercased()
-    let today = calendar.startOfDay(for: currentDate)
+    var today: Date { calendar.startOfDay(for: currentDate) }
 
     switch text {
     case "now":
