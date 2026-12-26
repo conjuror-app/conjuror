@@ -76,10 +76,7 @@ enum SnapshotRunner {
   }
 
   private static func render(scene: String, to destination: URL) throws {
-    let suiteName = "dev.tombell.conjuror.snapshot.\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: suiteName)!
-    defer { defaults.removePersistentDomain(forName: suiteName) }
-
+    let defaults = InMemoryUserDefaults.make()
     let settings = SettingsStore(userDefaults: defaults)
     settings.setClipboardHistoryEnabled(true)
     if scene == "clipboard-empty" {

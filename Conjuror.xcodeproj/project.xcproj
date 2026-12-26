@@ -424,6 +424,7 @@
               "path": "Persistence",
               "children": [
                 { "path": "AppDirectories.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
+                { "path": "InMemoryUserDefaults.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                 { "path": "QueryHistoryStore.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                 { "path": "RecencyStore.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
                 { "path": "UserDefaultsKey.swift", "index": true, "target-membership": [ "Conjuror/compile-sources" ] },
